@@ -426,6 +426,19 @@ body {
 .btn-red { background: var(--red); color: white; }
 .btn-pdf { background: #e53935; color: white; }
 
+/* Zvanični obrazac modal */
+.obr-podnaslov { font-size: 13px; color: var(--g5); margin-bottom: 16px; }
+.obr-sekcija { border: 1.5px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; }
+.obr-naslov { font-size: 13px; font-weight: 800; color: var(--gm); margin-bottom: 8px; }
+.obr-radio-red { display: flex; align-items: flex-start; gap: 8px; font-size: 13.5px; color: var(--g9); padding: 6px 0; cursor: pointer; }
+.obr-radio-red input { margin-top: 2px; width: 17px; height: 17px; flex-shrink: 0; accent-color: var(--gm); }
+.obr-podstavke { margin: 2px 0 2px 25px; padding-left: 10px; border-left: 2px solid var(--gp); }
+.obr-podstavke.sakriven { display: none; }
+.obr-podstavke label { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: var(--g7); padding: 5px 0; cursor: pointer; }
+.obr-podstavke input { margin-top: 2px; width: 16px; height: 16px; flex-shrink: 0; accent-color: var(--red); }
+#obr-napomena { width: 100%; min-height: 70px; padding: 10px 12px; border: 1.5px solid var(--border);
+  border-radius: 8px; font-size: 14px; color: var(--g9); background: var(--g1); resize: vertical; font-family: inherit; }
+
 /* Menu modal */
 .menu-section-label {
   font-size: 11px; font-weight: 800; text-transform: uppercase;
@@ -1074,6 +1087,13 @@ button:focus-visible, select:focus-visible, input:focus-visible, .kard:focus-vis
         <div style="font-size:12px;color:var(--g5);">Svaki komad zasebno, s velikim fotografijama</div>
       </div>
     </div>
+    <div class="menu-item" id="mi-obrazac" onclick="otvoriObrazacModal();zatvoriModal('modal-meni')">
+      <div class="menu-icon mi-green">📋</div>
+      <div>
+        <div>Zvanični obrazac (PDF)</div>
+        <div style="font-size:12px;color:var(--g5);">PREGLED izvršene kontrole primke – obrazac ŠDS</div>
+      </div>
+    </div>
 
     <div class="menu-item" onclick="zatvoriModal('modal-meni');backToHome()">
       <div class="menu-icon mi-green">🏠</div>
@@ -1134,6 +1154,81 @@ button:focus-visible, select:focus-visible, input:focus-visible, .kard:focus-vis
   </div>
 </div>
 
+<!-- ══ ZVANIČNI OBRAZAC MODAL ══ -->
+<div class="modal-overlay" id="modal-obrazac" onclick="zatvoriModal('modal-obrazac')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-handle"></div>
+    <h3>📋 Zvanični obrazac</h3>
+    <p class="obr-podnaslov">Pregled izvršene kontrole primke šumskih drvnih sortimenata – štiklirano se prenosi u PDF.</p>
+
+    <div class="obr-sekcija">
+      <div class="obr-naslov">I – Kvalitet krojenja ŠDS-a</div>
+      <label class="obr-radio-red">
+        <input type="radio" name="obr-krojenje" value="da" onchange="obrazacChange()">
+        Primač se prilikom krojenja pridržava odredaba standarda
+      </label>
+      <label class="obr-radio-red">
+        <input type="radio" name="obr-krojenje" value="ne" onchange="obrazacChange()">
+        Primač se prilikom krojenja ne pridržava odredaba standarda:
+      </label>
+      <div class="obr-podstavke sakriven" id="obr-sub-krojenje">
+        <label><input type="checkbox" data-grp="krojenjeStavke" data-key="tanji" onchange="obrazacChange()"> Krojenje vrši od tanjeg ka debljem kraju vretena stabla</label>
+        <label><input type="checkbox" data-grp="krojenjeStavke" data-key="greske" onchange="obrazacChange()"> Ne uočava/ne uvažava greške poprečnog presjeka</label>
+        <label><input type="checkbox" data-grp="krojenjeStavke" data-key="odstupanje" onchange="obrazacChange()"> Dužina/prečnik/netiva prostornog drveta odstupaju od Standarda</label>
+        <label><input type="checkbox" data-grp="krojenjeStavke" data-key="otpad" onchange="obrazacChange()"> Mala iskorištenost – veliki % otpada</label>
+      </div>
+    </div>
+
+    <div class="obr-sekcija">
+      <div class="obr-naslov">II – Uspostava šumskog reda</div>
+      <label class="obr-radio-red">
+        <input type="radio" name="obr-red" value="da" onchange="obrazacChange()">
+        Šumski red uspostavljen u skladu s Pravilnikom
+      </label>
+      <label class="obr-radio-red">
+        <input type="radio" name="obr-red" value="ne" onchange="obrazacChange()">
+        Šumski red nije uspostavljen u skladu s Pravilnikom:
+      </label>
+      <div class="obr-podstavke sakriven" id="obr-sub-red">
+        <label><input type="checkbox" data-grp="redStavke" data-key="grane" onchange="obrazacChange()"> Grane lišćara nisu sasječene na 1 m i razbacane po sječini</label>
+        <label><input type="checkbox" data-grp="redStavke" data-key="panjevi" onchange="obrazacChange()"> Nisu okorani panjevi posječenih stabala četinara</label>
+        <label><input type="checkbox" data-grp="redStavke" data-key="ustave" onchange="obrazacChange()"> Nisu propisno obilježene ustave</label>
+        <label><input type="checkbox" data-grp="redStavke" data-key="gromade" onchange="obrazacChange()"> Gromade četinara nisu propisno složene</label>
+        <label><input type="checkbox" data-grp="redStavke" data-key="slaganje" onchange="obrazacChange()"> Slaganje prostornog drveta uz živa stabla</label>
+      </div>
+    </div>
+
+    <div class="obr-sekcija">
+      <div class="obr-naslov">III – Korištenje HTZ i PPZ zaštite</div>
+      <label class="obr-radio-red">
+        <input type="radio" name="obr-htz" value="da" onchange="obrazacChange()">
+        Pridržava se HTZ i PPZ odredaba
+      </label>
+      <label class="obr-radio-red">
+        <input type="radio" name="obr-htz" value="ne" onchange="obrazacChange()">
+        Ne pridržava se HTZ i PPZ odredaba:
+      </label>
+      <div class="obr-podstavke sakriven" id="obr-sub-htz">
+        <label><input type="checkbox" data-grp="htzStavke" data-key="sljemovi" onchange="obrazacChange()"> Ne koriste se šljemovi i rukavice</label>
+        <label><input type="checkbox" data-grp="htzStavke" data-key="odjelo" onchange="obrazacChange()"> Ne koristi se zaštitno odjelo</label>
+        <label><input type="checkbox" data-grp="htzStavke" data-key="ulja" onchange="obrazacChange()"> Ne koristi se biorazgradiva ulja</label>
+        <label><input type="checkbox" data-grp="htzStavke" data-key="pomoc" onchange="obrazacChange()"> Ne posjeduje ličnu prvu pomoć</label>
+        <label><input type="checkbox" data-grp="htzStavke" data-key="vatra" onchange="obrazacChange()"> Nedozvoljeno loženje vatre</label>
+      </div>
+    </div>
+
+    <div class="obr-sekcija">
+      <div class="obr-naslov">IV – Napomena</div>
+      <textarea id="obr-napomena" placeholder="Opća napomena..." oninput="obrazacNapomenaChange(this.value)"></textarea>
+    </div>
+
+    <div class="modal-btns">
+      <button class="btn btn-cancel" onclick="zatvoriModal('modal-obrazac')">Zatvori</button>
+      <button class="btn btn-confirm" onclick="exportObrazac()">📄 Generiši PDF</button>
+    </div>
+  </div>
+</div>
+
 <!-- ══ PDF OVERLAY ══ -->
 <div class="pdf-overlay" id="pdf-overlay">
   <div class="pdf-spinner"></div>
@@ -1163,6 +1258,7 @@ let kontrole = [];
 let activeId  = null;
 let activeTip = 'sjeca';
 let homeTab   = 'sjeca';
+let obrazac   = defaultObrazac();
 
 const TIP_UI = {
   sjeca: {
@@ -1205,6 +1301,8 @@ function applyTipUI(tip) {
   if (miCsv) miCsv.style.display = tip === 'otprema' ? 'none' : '';
   const miWord = document.getElementById('mi-word');
   if (miWord) miWord.style.display = tip === 'otprema' ? 'none' : '';
+  const miObrazac = document.getElementById('mi-obrazac');
+  if (miObrazac) miObrazac.style.display = tip === 'otprema' ? 'none' : '';
 }
 
 function setHomeTab(tip) {
@@ -1774,7 +1872,7 @@ function isOgrCijepani(sort) { return sort === 'OGR.CIJEPANI'; }
 
 function parseSlozDim(dimStr) {
   if (!dimStr) return null;
-  const parts = String(dimStr).replace(',','.').replace('×','x').toLowerCase().split('x');
+  const parts = String(dimStr).replace(/,/g, '.').replace('×','x').toLowerCase().split('x');
   if (parts.length !== 2) return null;
   const w = parseFloat(parts[0]), h = parseFloat(parts[1]);
   if (isNaN(w) || isNaN(h) || w <= 0 || h <= 0) return null;
@@ -2064,6 +2162,45 @@ function otvoriRekap() {
 function zatvoriModal(id) { document.getElementById(id).classList.remove('open'); }
 
 // ══════════════════════════════════════════
+//  ZVANIČNI OBRAZAC – modal za čekiranje
+// ══════════════════════════════════════════
+function otvoriObrazacModal() {
+  popuniObrazacModal();
+  otvoriModal('modal-obrazac');
+}
+function popuniObrazacModal() {
+  ['krojenje','red','htz'].forEach(sek => {
+    document.querySelectorAll(`input[name="obr-${sek}"]`).forEach(r => { r.checked = (r.value === obrazac[sek]); });
+  });
+  document.querySelectorAll('#modal-obrazac input[type=checkbox][data-grp]').forEach(cb => {
+    const grp = obrazac[cb.dataset.grp];
+    cb.checked = !!(grp && grp[cb.dataset.key]);
+  });
+  document.getElementById('obr-napomena').value = document.getElementById('meta-napomena').value;
+  azurirajVidljivostObrazacSekcija();
+}
+function azurirajVidljivostObrazacSekcija() {
+  document.getElementById('obr-sub-krojenje').classList.toggle('sakriven', obrazac.krojenje !== 'ne');
+  document.getElementById('obr-sub-red').classList.toggle('sakriven', obrazac.red !== 'ne');
+  document.getElementById('obr-sub-htz').classList.toggle('sakriven', obrazac.htz !== 'ne');
+}
+function obrazacChange() {
+  ['krojenje','red','htz'].forEach(sek => {
+    const checked = document.querySelector(`input[name="obr-${sek}"]:checked`);
+    obrazac[sek] = checked ? checked.value : '';
+  });
+  document.querySelectorAll('#modal-obrazac input[type=checkbox][data-grp]').forEach(cb => {
+    obrazac[cb.dataset.grp][cb.dataset.key] = cb.checked;
+  });
+  azurirajVidljivostObrazacSekcija();
+  autoSave();
+}
+function obrazacNapomenaChange(v) {
+  document.getElementById('meta-napomena').value = v;
+  autoSave();
+}
+
+// ══════════════════════════════════════════
 //  UVOZ TEKST
 // ══════════════════════════════════════════
 function uvezi() {
@@ -2177,9 +2314,34 @@ function sanitizeKontrola(raw) {
     tip: raw.tip === 'otprema' ? 'otprema' : 'sjeca',
     meta, rows: rs,
     idCnt: Math.max(minCnt, Number.isInteger(raw.idCnt) ? raw.idCnt : 0),
+    obrazac: sanitizeObrazac(raw.obrazac),
     created: str(raw.created) || now,
     updated: str(raw.updated) || now,
   };
+}
+
+// ══════════════════════════════════════════
+//  ZVANIČNI OBRAZAC (PREGLED izvršene kontrole primke ŠDS)
+// ══════════════════════════════════════════
+function defaultObrazac() {
+  return {
+    krojenje: '', krojenjeStavke: { tanji: false, greske: false, odstupanje: false, otpad: false },
+    red:      '', redStavke:      { grane: false, panjevi: false, ustave: false, gromade: false, slaganje: false },
+    htz:      '', htzStavke:      { sljemovi: false, odjelo: false, ulja: false, pomoc: false, vatra: false },
+  };
+}
+function sanitizeObrazac(raw) {
+  const o = defaultObrazac();
+  if (!raw || typeof raw !== 'object') return o;
+  if (raw.krojenje === 'da' || raw.krojenje === 'ne') o.krojenje = raw.krojenje;
+  if (raw.red      === 'da' || raw.red      === 'ne') o.red      = raw.red;
+  if (raw.htz      === 'da' || raw.htz      === 'ne') o.htz      = raw.htz;
+  ['krojenjeStavke','redStavke','htzStavke'].forEach(grp => {
+    if (raw[grp] && typeof raw[grp] === 'object') {
+      Object.keys(o[grp]).forEach(k => { o[grp][k] = raw[grp][k] === true; });
+    }
+  });
+  return o;
 }
 
 let saveTimer = null;
@@ -3001,6 +3163,288 @@ async function exportPDFDetaljno() {
 }
 
 // ══════════════════════════════════════════
+//  EXPORT PDF – ZVANIČNI OBRAZAC (PREGLED izvršene kontrole primke ŠDS)
+// ══════════════════════════════════════════
+async function exportObrazac() {
+  if (activeTip === 'otprema') { showToast('Zvanični obrazac je dostupan samo za Kontrolu sječe'); return; }
+  if (rows.length === 0) { showToast('Nema zapisa za izvoz'); return; }
+  if (!window.jspdf) {
+    try {
+      await loadScript('./vendor/jspdf.umd.min.js');
+    } catch(e) {
+      alert('PDF biblioteka nije dostupna na ovom uređaju. Otvori aplikaciju jednom dok si online da se sve preuzme za offline rad.');
+      return;
+    }
+  }
+  zatvoriModal('modal-obrazac');
+  document.getElementById('pdf-overlay').classList.add('open');
+  await new Promise(r => setTimeout(r, 120));
+
+  try {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+    const meta = getMeta();
+    const W = 297, H = 210, mg = 10;
+    const CW = W - mg*2;
+    const BLACK = [20,20,20], GREY = [100,100,100];
+
+    function checkbox(x, y, s, checked) {
+      doc.setDrawColor(20,20,20); doc.setLineWidth(0.3);
+      doc.rect(x, y, s, s);
+      if (checked) {
+        doc.setLineWidth(0.5);
+        doc.line(x+0.6, y+0.6, x+s-0.6, y+s-0.6);
+        doc.line(x+s-0.6, y+0.6, x+0.6, y+s-0.6);
+      }
+    }
+    function naslovSek(x, y, maxW, text) {
+      doc.setFontSize(7.6); doc.setFont('helvetica','bold'); doc.setTextColor(...BLACK);
+      const lines = doc.splitTextToSize(text, maxW);
+      lines.forEach((ln,i) => doc.text(ln, x, y+i*3.3));
+      const ny = y + lines.length*3.3;
+      doc.setDrawColor(70,70,70); doc.setLineWidth(0.3);
+      doc.line(x, ny+0.8, x+maxW, ny+0.8);
+      return ny + 3.2;
+    }
+    function stavka(x, y, maxW, label, checked, boxSize, fontSize, lineH) {
+      boxSize = boxSize || 3.1; fontSize = fontSize || 6.8; lineH = lineH || 3.1;
+      checkbox(x, y-2.3, boxSize, checked);
+      doc.setFontSize(fontSize); doc.setFont('helvetica','normal'); doc.setTextColor(...BLACK);
+      const lines = doc.splitTextToSize(label, maxW-boxSize-2);
+      lines.forEach((ln,i) => doc.text(ln, x+boxSize+2, y+i*lineH));
+      return y + lines.length*lineH + 1.3;
+    }
+
+    // ── NASLOV ──────────────────────────────────────────────────────
+    let y = mg;
+    doc.setFontSize(7); doc.setFont('helvetica','normal'); doc.setTextColor(...GREY);
+    doc.text('SPD Unsko-sanske sume', W-mg, y, {align:'right'});
+    doc.setFontSize(13); doc.setFont('helvetica','bold'); doc.setTextColor(...BLACK);
+    doc.text('PREGLED', W/2, y+5, {align:'center'});
+    doc.setFontSize(10.5);
+    doc.text('IZVRSENE KONTROLE PRIMKE SUMSKIH DRVNIH SORTIMENATA', W/2, y+11, {align:'center'});
+    doc.setFontSize(9.5); doc.setFont('helvetica','normal');
+    doc.text('ZA DAN/MJESEC ' + (fmtDatum(meta.datum) || '____') + ' GODINE', W/2, y+17, {align:'center'});
+    y += 22;
+    doc.setDrawColor(140,140,140); doc.setLineWidth(0.25);
+    doc.line(mg, y, W-mg, y);
+    y += 5;
+
+    // ── ZAGLAVLJE: dvije kolone polja ─────────────────────────────────
+    const lijevo = [
+      ['PS/Pogon', ''], ['Gospodarska jedinica', ''], ['Odjel', meta.odjel || ''],
+      ['Izvodjac radova', ''], ['Ugovor br.', ''],
+    ];
+    const desno = [
+      ['Primac na suma panju', meta.primka || ''], ['Radnik u primci', ''],
+      ['Krojac/razmjerac SDS', ''], ['Broj cekica primke', ''],
+    ];
+    const lineH = 5.4, labW = 46, half = CW/2;
+    let yl = y, yr = y;
+    doc.setFontSize(8.2);
+    lijevo.forEach(([lab,val]) => {
+      doc.setFont('helvetica','bold'); doc.setTextColor(...BLACK);
+      doc.text(lab+':', mg, yl);
+      doc.setFont('helvetica','normal');
+      doc.text(String(val).substring(0,30), mg+labW, yl);
+      doc.setDrawColor(180,180,180); doc.setLineWidth(0.15);
+      doc.line(mg+labW, yl+1, mg+half-4, yl+1);
+      yl += lineH;
+    });
+    desno.forEach(([lab,val]) => {
+      doc.setFont('helvetica','bold'); doc.setTextColor(...BLACK);
+      doc.text(lab+':', mg+half+4, yr);
+      doc.setFont('helvetica','normal');
+      doc.text(String(val).substring(0,30), mg+half+4+labW, yr);
+      doc.setDrawColor(180,180,180); doc.setLineWidth(0.15);
+      doc.line(mg+half+4+labW, yr+1, W-mg, yr+1);
+      yr += lineH;
+    });
+    y = Math.max(yl, yr) + 4;
+    doc.setDrawColor(140,140,140); doc.setLineWidth(0.25);
+    doc.line(mg, y, W-mg, y);
+    y += 5;
+    const yZona = y;
+
+    // ── LIJEVA ZONA: kontrolne sekcije I-IV ───────────────────────────
+    const xL = mg, wL = 90;
+    const SEKCIJE = [
+      { naslov: 'I - KVALITET KROJENJA SDS-a', polje: 'krojenje', grp: 'krojenjeStavke',
+        da: 'Primac se prilikom krojenja pridrzava odredaba standarda',
+        ne: 'Primac se prilikom krojenja ne pridrzava odredaba standarda:',
+        stavke: [
+          ['tanji', 'Krojenje vrsi od tanjeg ka debljem kraju vretena stabla'],
+          ['greske', 'Ne uocava/ne uvazava greske poprecnog presjeka'],
+          ['odstupanje', 'Duzina/precnik/netiva prostornog drveta odstupaju od Standarda'],
+          ['otpad', 'Mala iskoristenost - veliki % otpada'],
+        ] },
+      { naslov: 'II - USPOSTAVA SUMSKOG REDA', polje: 'red', grp: 'redStavke',
+        da: 'Sumski red uspostavljen u skladu s Pravilnikom',
+        ne: 'Sumski red nije uspostavljen u skladu s Pravilnikom:',
+        stavke: [
+          ['grane', 'Grane liscara nisu sasjecene na 1 m i razbacane po sjecini'],
+          ['panjevi', 'Nisu okorani panjevi posjecenih stabala cetinara'],
+          ['ustave', 'Nisu propisno obiljezene ustave'],
+          ['gromade', 'Gromade cetinara nisu propisno slozene'],
+          ['slaganje', 'Slaganje prostornog drveta uz ziva stabla'],
+        ] },
+      { naslov: 'III - KORISTENJE HTZ I PPZ ZASTITE', polje: 'htz', grp: 'htzStavke',
+        da: 'Pridrzava se HTZ i PPZ odredaba',
+        ne: 'Ne pridrzava se HTZ i PPZ odredaba:',
+        stavke: [
+          ['sljemovi', 'Ne koriste se sljemovi i rukavice'],
+          ['odjelo', 'Ne koristi se zastitno odjelo'],
+          ['ulja', 'Ne koristi se biorazgradiva ulja'],
+          ['pomoc', 'Ne posjeduje licnu prvu pomoc'],
+          ['vatra', 'Nedozvoljeno lozenje vatre'],
+        ] },
+    ];
+    let yL = yZona;
+    SEKCIJE.forEach(sek => {
+      yL = naslovSek(xL, yL, wL, sek.naslov);
+      yL = stavka(xL, yL, wL, sek.da, obrazac[sek.polje] === 'da');
+      yL = stavka(xL, yL, wL, sek.ne, obrazac[sek.polje] === 'ne');
+      sek.stavke.forEach(([key,label]) => {
+        yL = stavka(xL+4, yL, wL-4, label, obrazac[sek.grp][key], 2.7, 6.2, 2.8);
+      });
+      yL += 1.5;
+    });
+    yL = naslovSek(xL, yL, wL, 'IV - NAPOMENA');
+    doc.setFontSize(6.6); doc.setFont('helvetica','normal'); doc.setTextColor(...BLACK);
+    const napLines = doc.splitTextToSize(meta.napomena || '(nema napomene)', wL);
+    napLines.forEach((ln,i) => doc.text(ln, xL, yL+i*3.1));
+    yL += napLines.length*3.1 + 7;
+    doc.setDrawColor(70,70,70); doc.setLineWidth(0.2);
+    doc.line(xL, yL, xL+wL, yL);
+    doc.setFontSize(6.4); doc.setFont('helvetica','italic'); doc.setTextColor(...GREY);
+    doc.text('Kontrolu izvrsio (ime i prezime)', xL, yL+3.3);
+    doc.setFontSize(8); doc.setFont('helvetica','bold'); doc.setTextColor(...BLACK);
+    doc.text(meta.kontrolor || '', xL, yL+8.5);
+
+    // ── DESNA ZONA: tabela podataka ───────────────────────────────────
+    const xR = xL + wL + 6, wR = (mg+CW) - xR;
+    const COLS = [
+      {h:'Vrsta\ndrveta',   w:14, grp:''},
+      {h:'Broj\nplocice',   w:11, grp:''},
+      {h:'Sort./\nKlasa',   w:14, grp:'r'},
+      {h:'Duzina\n(m)',     w:9,  grp:'r'},
+      {h:'Precnik\n(cm)',   w:9,  grp:'r'},
+      {h:'Dim.\nslozaja',   w:11, grp:'r'},
+      {h:'V\n(m3)',         w:8,  grp:'r'},
+      {h:'Sort./\nKlasa',   w:14, grp:'k'},
+      {h:'Duzina\n(m)',     w:9,  grp:'k'},
+      {h:'Precnik\n(cm)',   w:9,  grp:'k'},
+      {h:'Dim.\nslozaja',   w:11, grp:'k'},
+      {h:'V\n(m3)',         w:8,  grp:'k'},
+      {h:'Primjedba',       w:16, grp:''},
+    ];
+    const tW = COLS.reduce((a,c)=>a+c.w,0);
+    const sc = wR / tW;
+    const RH = 5.4, GH = 4, CH = 8;
+
+    let cumX = xR, rX=0, kX=0, rW=0, kW=0;
+    COLS.forEach(c => {
+      const cw = c.w*sc;
+      if (c.grp==='r' && rX===0) rX=cumX;
+      if (c.grp==='k' && kX===0) kX=cumX;
+      if (c.grp==='r') rW+=cw;
+      if (c.grp==='k') kW+=cw;
+      cumX += cw;
+    });
+
+    function crtajTabHeader(ty) {
+      doc.setFillColor(230,230,230); doc.rect(xR,ty,wR,GH,'F');
+      doc.setFontSize(5.8); doc.setFont('helvetica','bold'); doc.setTextColor(...BLACK);
+      doc.text('PREUZETI PODACI IZ KNJIGE PREMJERBE', rX+rW/2, ty+3, {align:'center'});
+      doc.text('PODACI KONTROLNOG PREMJERA', kX+kW/2, ty+3, {align:'center'});
+      doc.setDrawColor(130,130,130); doc.setLineWidth(0.3);
+      doc.line(rX,ty,rX,ty+GH); doc.line(kX,ty,kX,ty+GH);
+      ty += GH;
+      doc.setFillColor(245,245,245); doc.rect(xR,ty,wR,CH,'F');
+      let cx = xR;
+      COLS.forEach(col => {
+        const cw = col.w*sc;
+        const lines = col.h.split('\n');
+        doc.setFontSize(5.6); doc.setFont('helvetica','bold'); doc.setTextColor(...BLACK);
+        lines.forEach((ln,li) => doc.text(ln, cx+cw/2, ty+3.3+li*3.1, {align:'center'}));
+        doc.setDrawColor(190,190,190); doc.setLineWidth(0.15);
+        doc.line(cx,ty,cx,ty+CH);
+        cx += cw;
+      });
+      doc.setDrawColor(130,130,130); doc.setLineWidth(0.3);
+      doc.rect(xR,ty-GH,wR,GH+CH);
+      return ty + CH;
+    }
+
+    function primjedba(r) {
+      const parts = [];
+      const dp = calcDiff(r.kPrec, r.rPrec), dd = calcDiff(r.kDuz, r.rDuz);
+      if (dp!==null && Math.abs(dp)>0.001) parts.push('precnik '+(dp>0?'+':'')+dp.toFixed(0)+'cm');
+      if (dd!==null && Math.abs(dd)>0.001) parts.push('duzina '+(dd>0?'+':'')+dd.toFixed(2)+'m');
+      if (r.kSort && r.rSort && r.kSort !== r.rSort) parts.push('klasa razl.');
+      if (slozDimRazlika(r)) parts.push('slozaj razl.');
+      return parts.join(', ');
+    }
+
+    let yR = crtajTabHeader(yZona);
+    let tabTopY = yZona;
+    rows.forEach((r, idx) => {
+      if (yR+RH > H-12) {
+        doc.setDrawColor(130,130,130); doc.setLineWidth(0.3);
+        doc.rect(xR, tabTopY, wR, yR-tabTopY);
+        doc.addPage(); yR = mg; tabTopY = yR; yR = crtajTabHeader(yR);
+      }
+      const vK = calcVRow(r,'k'), vR = calcVRow(r,'r');
+      const vals = [
+        (r.vrsta||'').substring(0,10), (r.ploc||'').substring(0,8),
+        (r.rSort||'').substring(0,10), r.rDuz?parseFloat(r.rDuz).toFixed(2):'-',
+        r.rPrec?String(r.rPrec):'-', (r.rSlozDim||'-').substring(0,9),
+        vR!==null?vR.toFixed(2):'-',
+        (r.kSort||'').substring(0,10), r.kDuz?parseFloat(r.kDuz).toFixed(2):'-',
+        r.kPrec?String(r.kPrec):'-', (r.kSlozDim||'-').substring(0,9),
+        vK!==null?vK.toFixed(2):'-',
+        primjedba(r).substring(0,22),
+      ];
+      if (idx%2===1) { doc.setFillColor(250,250,250); doc.rect(xR,yR,wR,RH,'F'); }
+      let cx = xR;
+      COLS.forEach((col, ci) => {
+        const cw = col.w*sc;
+        doc.setFontSize(6); doc.setFont('helvetica','normal'); doc.setTextColor(...BLACK);
+        doc.text(String(vals[ci]), cx+1, yR+RH-1.3);
+        doc.setDrawColor(210,210,210); doc.setLineWidth(0.1);
+        doc.line(cx,yR,cx,yR+RH);
+        cx += cw;
+      });
+      doc.setDrawColor(190,190,190); doc.setLineWidth(0.12);
+      doc.line(xR,yR+RH,xR+wR,yR+RH);
+      yR += RH;
+    });
+    doc.setDrawColor(130,130,130); doc.setLineWidth(0.3);
+    doc.rect(xR, tabTopY, wR, yR-tabTopY);
+
+    // ── FOOTER na svim stranicama ──────────────────────────────────────
+    const pCnt = doc.getNumberOfPages();
+    for (let i=1; i<=pCnt; i++) {
+      doc.setPage(i);
+      doc.setFontSize(6.2); doc.setFont('helvetica','normal'); doc.setTextColor(...GREY);
+      doc.text('SPD Unsko-sanske sume  |  Kontrola sjece  |  Odjel: '+(meta.odjel||'-')+
+        '  |  Datum: '+(fmtDatum(meta.datum)||'-')+'  |  Kontrolant: '+(meta.kontrolor||'-'),
+        mg, H-5);
+      doc.setFont('helvetica','bold'); doc.setTextColor(...BLACK);
+      doc.text(i+' / '+pCnt, W-mg, H-5, {align:'right'});
+    }
+
+    doc.save('zvanicni_obrazac_'+(meta.datum||'izvjestaj')+'.pdf');
+    showToast('Obrazac sačuvan');
+
+  } catch(err) {
+    console.error(err); alert('Greška pri generiranju obrasca: '+err.message);
+  } finally {
+    document.getElementById('pdf-overlay').classList.remove('open');
+  }
+}
+
+// ══════════════════════════════════════════
 //  MULTI-KONTROLA
 // ══════════════════════════════════════════
 function genId() {
@@ -3108,6 +3552,7 @@ function saveActive() {
     meta: getMeta(),
     rows: rows.map(r => ({...r})),
     idCnt,
+    obrazac: sanitizeObrazac(obrazac),
     updated: new Date().toISOString()
   };
   return persist(kontrole[idx]);
@@ -3225,6 +3670,7 @@ function novaKontrola(tip) {
     tip,
     meta: { odjel: '', datum: todayISO(), kontrolor: '', primka: '', brojOtpremnice: '', napomena: '' },
     rows: [], idCnt: 0,
+    obrazac: defaultObrazac(),
     created: new Date().toISOString(), updated: new Date().toISOString()
   };
   // Novu kontrolu najčešće radi isti kontrolor u istom odjelu – prepuni iz zadnje ISTOG tipa.
@@ -3244,6 +3690,7 @@ function openKontrola(id) {
   applyTipUI(activeTip);
   rows = k.rows.map(r => ({...r}));
   idCnt = k.idCnt || 0;
+  obrazac = sanitizeObrazac(k.obrazac);
   setMeta(k.meta);
   document.getElementById('filter-vrsta').value   = '';
   document.getElementById('filter-razlika').value = '';
@@ -3257,6 +3704,7 @@ function backToHome() {
   saveActive();
   activeId = null;
   rows = []; idCnt = 0;
+  obrazac = defaultObrazac();
   renderHome();
   showScreen('home');
   window.scrollTo(0, 0);
