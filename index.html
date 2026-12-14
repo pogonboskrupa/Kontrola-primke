@@ -2649,6 +2649,12 @@ async function exportPDF() {
     const RED = [192,57,43], BLU = [21,101,192];
 
     const jeOtprema = activeTip === 'otprema';
+    doc.setProperties({
+      title: (jeOtprema ? 'Kontrola otpreme' : 'Kontrola sjece') + (meta.datum ? ' - ' + fmtDatum(meta.datum) : ''),
+      subject: jeOtprema ? 'Kontrola otpreme sumskih sortimenata' : 'Kontrola sjece sumskih drvnih sortimenata',
+      author: meta.kontrolor || 'SPD Unsko-sanske sume',
+      creator: 'Kontrola primke',
+    });
 
     // Izracunaj statistike
     let diffPrec=0, diffDuz=0, diffKlas=0, diffSloz=0, totalVK=0, totalVR=0, skippedPhotos=0;
@@ -2981,6 +2987,12 @@ async function exportPDFDetaljno() {
     const jeOtprema = activeTip === 'otprema';
     const labK = jeOtprema ? 'UTVRDJENO KONTROLOM' : 'KONTROLNI PREMJER';
     const labR = jeOtprema ? 'PREMA OTPREMNICI'    : 'REDOVNI PREMJER';
+    doc.setProperties({
+      title: 'Detaljan izvjestaj - ' + (jeOtprema ? 'Kontrola otpreme' : 'Kontrola sjece') + (meta.datum ? ' - ' + fmtDatum(meta.datum) : ''),
+      subject: jeOtprema ? 'Kontrola otpreme sumskih sortimenata' : 'Kontrola sjece sumskih drvnih sortimenata',
+      author: meta.kontrolor || 'SPD Unsko-sanske sume',
+      creator: 'Kontrola primke',
+    });
 
     // ── NASLOVNA TRAKA ──────────────────────────────────────────────
     doc.setFillColor(...GD); doc.rect(0,0,W,17,'F');
@@ -3184,6 +3196,12 @@ async function exportObrazac() {
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
     const meta = getMeta();
+    doc.setProperties({
+      title: 'Pregled izvrsene kontrole primke' + (meta.datum ? ' - ' + fmtDatum(meta.datum) : ''),
+      subject: 'Kontrola sjece sumskih drvnih sortimenata',
+      author: meta.kontrolor || 'SPD Unsko-sanske sume',
+      creator: 'Kontrola primke',
+    });
     const W = 297, H = 210, mg = 8;
     const CW = W - mg*2;
     const DNO = H - 9;
