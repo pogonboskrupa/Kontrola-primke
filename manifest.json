@@ -1,5 +1,6 @@
 {
   "id": "./",
+  "version": "1.0.0",
   "name": "Kontrola sječe",
   "short_name": "Kont. sječe",
   "description": "Kontrola primke i sječe šume – radi offline",
