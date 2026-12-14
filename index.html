@@ -301,7 +301,7 @@ body {
 .field-group input:focus, .field-group select:focus {
   outline: none; border-color: var(--gl); background: var(--surface);
 }
-.field-group input[type=number] { font-variant-numeric: tabular-nums; }
+.field-group input[type=number], .field-group input[inputmode=numeric], .field-group input[inputmode=decimal] { font-variant-numeric: tabular-nums; }
 .print-val { display: none; }
 
 /* ══ SKLOPIVA SEKCIJA (redovni premjer) ══ */
@@ -1410,14 +1410,14 @@ function makeCard(r, num) {
       </div>
       <div class="field-group">
         <label>Br. pločice</label>
-        <input type="text" value="${esc(r.ploc)}" data-id="${r.id}" data-field="ploc" inputmode="text" autocomplete="off">
+        <input type="text" value="${esc(r.ploc)}" data-id="${r.id}" data-field="ploc" inputmode="numeric" pattern="[0-9]*" autocomplete="off">
         <span class="print-val">${esc(r.ploc) || '—'}</span>
       </div>
     </div>
     <div class="input-row">
       <div class="field-group" id="fg-kPrec-${r.id}"${isOgrCijepani(r.kSort)?' style="display:none"':''}>
         <label>Prečnik (cm)</label>
-        <input type="number" value="${esc(r.kPrec)}" data-id="${r.id}" data-field="kPrec" inputmode="decimal" min="0" step="1" placeholder="0">
+        <input type="text" value="${esc(r.kPrec)}" data-id="${r.id}" data-field="kPrec" inputmode="numeric" pattern="[0-9]*" placeholder="0">
         <span class="print-val">${esc(r.kPrec) || '—'}</span>
       </div>
       <div class="field-group" id="fg-kSloz-${r.id}"${!isOgrCijepani(r.kSort)?' style="display:none"':''}>
@@ -1427,7 +1427,7 @@ function makeCard(r, num) {
       </div>
       <div class="field-group">
         <label id="lbl-kDuz-${r.id}">${isOgrCijepani(r.kSort)?'Dužina složaja (m)':'Dužina (m)'}</label>
-        <input type="number" value="${esc(r.kDuz)}" data-id="${r.id}" data-field="kDuz" inputmode="decimal" min="0" step="0.01" placeholder="0.00">
+        <input type="text" value="${esc(r.kDuz)}" data-id="${r.id}" data-field="kDuz" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" placeholder="0.00">
         <span class="print-val">${esc(r.kDuz) || '—'}</span>
       </div>
     </div>
@@ -1463,7 +1463,7 @@ function makeCard(r, num) {
     <div class="input-row">
       <div class="field-group" id="fg-rPrec-${r.id}"${isOgrCijepani(r.rSort)?' style="display:none"':''}>
         <label>Prečnik (cm)</label>
-        <input type="number" value="${esc(r.rPrec)}" data-id="${r.id}" data-field="rPrec" inputmode="decimal" min="0" step="1" placeholder="0">
+        <input type="text" value="${esc(r.rPrec)}" data-id="${r.id}" data-field="rPrec" inputmode="numeric" pattern="[0-9]*" placeholder="0">
         <span class="print-val">${esc(r.rPrec) || '—'}</span>
       </div>
       <div class="field-group" id="fg-rSloz-${r.id}"${!isOgrCijepani(r.rSort)?' style="display:none"':''}>
@@ -1473,7 +1473,7 @@ function makeCard(r, num) {
       </div>
       <div class="field-group">
         <label id="lbl-rDuz-${r.id}">${isOgrCijepani(r.rSort)?'Dužina složaja (m)':'Dužina (m)'}</label>
-        <input type="number" value="${esc(r.rDuz)}" data-id="${r.id}" data-field="rDuz" inputmode="decimal" min="0" step="0.01" placeholder="0.00">
+        <input type="text" value="${esc(r.rDuz)}" data-id="${r.id}" data-field="rDuz" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" placeholder="0.00">
         <span class="print-val">${esc(r.rDuz) || '—'}</span>
       </div>
     </div>
@@ -1609,6 +1609,12 @@ function onInputChange(e) {
   const r = rows.find(x => x.id === id);
   if (!r) return;
   r[field] = e.target.value;
+
+  // Prečnik/Dužina su type="text" (ne "number") radi pouzdane brojčane tastature,
+  // pa korisnik može ukucati zarez kao decimalni separator - normalizuj za proračun.
+  if (field === 'kPrec' || field === 'rPrec' || field === 'kDuz' || field === 'rDuz') {
+    r[field] = r[field].replace(',', '.');
+  }
 
   if (field === 'vrsta') {
     lastVrsta = r.vrsta;
