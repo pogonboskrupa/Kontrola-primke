@@ -1,7 +1,10 @@
-const VERSION = 'kp-v9';
+const VERSION = 'kp-v10';
 const CORE_CACHE = `${VERSION}-core`;
 const RUNTIME_CACHE = `${VERSION}-runtime`;
 
+// Malo i kritično - MORA uspjeti, inače app ne radi offline uopšte.
+// core.addAll() je sve-ili-ništa, zato ovdje idu samo mali fajlovi
+// (brzi su, pa je rizik od prekida na slabom signalu minimalan).
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -11,6 +14,14 @@ const CORE_ASSETS = [
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
   './icons/icon-apple-180.png',
+];
+
+// Veliko i korisno, ali ne smije blokirati core - jsPDF je 400+ KB, pa na
+// slabom terenskom signalu prekid baš NJEGOVOG preuzimanja ne smije srušiti
+// kompletnu instalaciju (core.addAll bio bi sve-ili-ništa da je ovdje).
+// Dohvata se pojedinačno; ako padne sad, runtime fetch handler će ga
+// uhvatiti čim prvi put uspije (npr. kad ga exportPDF zatraži).
+const VAZNI_ASSETS = [
   './vendor/jspdf.umd.min.js',
 ];
 
@@ -23,15 +34,20 @@ const OPTIONAL_ASSETS = [
 
 const NAV_TIMEOUT_MS = 3000;
 
+async function kesirajPojedinacno(cache, urls) {
+  await Promise.allSettled(urls.map(async url => {
+    const res = await fetch(url);
+    if (res.ok) await cache.put(url, res);
+  }));
+}
+
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const core = await caches.open(CORE_CACHE);
     await core.addAll(CORE_ASSETS);
     const runtime = await caches.open(RUNTIME_CACHE);
-    await Promise.allSettled(OPTIONAL_ASSETS.map(async url => {
-      const res = await fetch(url);
-      if (res.ok) await runtime.put(url, res);
-    }));
+    await kesirajPojedinacno(runtime, VAZNI_ASSETS);
+    await kesirajPojedinacno(runtime, OPTIONAL_ASSETS);
     // Prvu instalaciju aktiviraj odmah; ažuriranja čekaju potvrdu korisnika (SKIP_WAITING).
     if (!self.registration.active) await self.skipWaiting();
   })());
