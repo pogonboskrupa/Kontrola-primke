@@ -1,4 +1,4 @@
-const VERSION = 'kp-v8';
+const VERSION = 'kp-v9';
 const CORE_CACHE = `${VERSION}-core`;
 const RUNTIME_CACHE = `${VERSION}-runtime`;
 
@@ -9,6 +9,8 @@ const CORE_ASSETS = [
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
+  './icons/icon-maskable-512.png',
+  './icons/icon-apple-180.png',
   './vendor/jspdf.umd.min.js',
 ];
 
