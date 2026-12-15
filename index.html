@@ -1218,8 +1218,9 @@ button:focus-visible, select:focus-visible, input:focus-visible, .kard:focus-vis
       </label>
       <div class="obr-podstavke sakriven" id="obr-sub-krojenje">
         <label><input type="checkbox" data-grp="krojenjeStavke" data-key="tanji" onchange="obrazacChange()"> Krojenje vrši od tanjeg ka debljem kraju vretena stabla</label>
-        <label><input type="checkbox" data-grp="krojenjeStavke" data-key="greske" onchange="obrazacChange()"> Ne uočava/ne uvažava greške poprečnog presjeka</label>
-        <label><input type="checkbox" data-grp="krojenjeStavke" data-key="odstupanje" onchange="obrazacChange()"> Dužina/prečnik/netiva prostornog drveta odstupaju od Standarda</label>
+        <label><input type="checkbox" data-grp="krojenjeStavke" data-key="greske" onchange="obrazacChange()"> Ne uočava i ne uvažava greške poprečnog presjeka</label>
+        <label><input type="checkbox" data-grp="krojenjeStavke" data-key="plast" onchange="obrazacChange()"> Ne uočava i ne uvažava greške plašta oblovine</label>
+        <label><input type="checkbox" data-grp="krojenjeStavke" data-key="odstupanje" onchange="obrazacChange()"> Dužina i prečnik/tetiva prostornog drveta odstupaju od Standarda</label>
         <label><input type="checkbox" data-grp="krojenjeStavke" data-key="otpad" onchange="obrazacChange()"> Mala iskorištenost – veliki % otpada</label>
       </div>
     </div>
@@ -1256,7 +1257,7 @@ button:focus-visible, select:focus-visible, input:focus-visible, .kard:focus-vis
       <div class="obr-podstavke sakriven" id="obr-sub-htz">
         <label><input type="checkbox" data-grp="htzStavke" data-key="sljemovi" onchange="obrazacChange()"> Ne koriste se šljemovi i rukavice</label>
         <label><input type="checkbox" data-grp="htzStavke" data-key="odjelo" onchange="obrazacChange()"> Ne koristi se zaštitno odjelo</label>
-        <label><input type="checkbox" data-grp="htzStavke" data-key="ulja" onchange="obrazacChange()"> Ne koristi se biorazgradiva ulja</label>
+        <label><input type="checkbox" data-grp="htzStavke" data-key="ulja" onchange="obrazacChange()"> Ne koriste se biorazgradiva ulja</label>
         <label><input type="checkbox" data-grp="htzStavke" data-key="pomoc" onchange="obrazacChange()"> Ne posjeduje ličnu prvu pomoć</label>
         <label><input type="checkbox" data-grp="htzStavke" data-key="vatra" onchange="obrazacChange()"> Nedozvoljeno loženje vatre</label>
       </div>
@@ -2479,7 +2480,7 @@ function sanitizeKontrola(raw) {
 // ══════════════════════════════════════════
 function defaultObrazac() {
   return {
-    krojenje: '', krojenjeStavke: { tanji: false, greske: false, odstupanje: false, otpad: false },
+    krojenje: '', krojenjeStavke: { tanji: false, greske: false, plast: false, odstupanje: false, otpad: false },
     red:      '', redStavke:      { grane: false, panjevi: false, ustave: false, gromade: false, slaganje: false },
     htz:      '', htzStavke:      { sljemovi: false, odjelo: false, ulja: false, pomoc: false, vatra: false },
   };
@@ -2496,6 +2497,47 @@ function sanitizeObrazac(raw) {
     }
   });
   return o;
+}
+
+
+// Sekcije I–III zvaničnog obrasca (jedan izvor za PDF i Word, tekst kao na papirnom obrascu)
+const OBRAZAC_SEKCIJE = [
+  { naslov: 'I – Kvalitet krojenja ŠDS-a', polje: 'krojenje', grp: 'krojenjeStavke',
+    da: 'Primač se prilikom krojenja pridržava odredaba standarda',
+    ne: 'Primač se prilikom krojenja ne pridržava odredaba standarda:',
+    stavke: [
+      ['tanji', 'Krojenje vrši od tanjeg ka debljem kraju vretena stabla'],
+      ['greske', 'Ne uočava i ne uvažava greške poprečnog presjeka'],
+      ['plast', 'Ne uočava i ne uvažava greške plašta oblovine'],
+      ['odstupanje', 'Dužina i prečnik/tetiva prostornog drveta odstupaju od Standarda'],
+      ['otpad', 'Mala iskorištenost – veliki % otpada'],
+    ] },
+  { naslov: 'II – Uspostava šumskog reda', polje: 'red', grp: 'redStavke',
+    da: 'Šumski red uspostavljen u skladu s Pravilnikom',
+    ne: 'Šumski red nije uspostavljen u skladu s Pravilnikom:',
+    stavke: [
+      ['grane', 'Grane lišćara nisu sasječene na 1 m i razbacane po sječini'],
+      ['panjevi', 'Nisu okorani panjevi posječenih stabala četinara'],
+      ['ustave', 'Nisu propisno obilježene ustave'],
+      ['gromade', 'Gromade četinara nisu propisno složene'],
+      ['slaganje', 'Slaganje prostornog drveta uz živa stabla'],
+    ] },
+  { naslov: 'III – Korištenje HTZ i PPZ zaštite', polje: 'htz', grp: 'htzStavke',
+    da: 'Pridržava se HTZ i PPZ odredaba',
+    ne: 'Ne pridržava se HTZ i PPZ odredaba:',
+    stavke: [
+      ['sljemovi', 'Ne koriste se šljemovi i rukavice'],
+      ['odjelo', 'Ne koristi se zaštitno odjelo'],
+      ['ulja', 'Ne koriste se biorazgradiva ulja'],
+      ['pomoc', 'Ne posjeduje ličnu prvu pomoć'],
+      ['vatra', 'Nedozvoljeno loženje vatre'],
+    ] },
+];
+// Aplikacija ima jedno polje "Sortiment / Klasa"; obrazac ima odvojene kolone
+// "Vrsta sort." i "Klasa" – I/II/III KLASA idu u Klasa, ostalo (F/L, OGR..., CEL...) u Vrsta sort.
+function razdvojiSort(v) {
+  v = String(v || '');
+  return /KLASA/i.test(v) ? { vrsta: '', klasa: v } : { vrsta: v, klasa: '' };
 }
 
 let saveTimer = null;
@@ -2591,40 +2633,10 @@ async function exportObrazacWord() {
     return parts.join(', ');
   }
 
-  const SEKCIJE_W = [
-    { naslov: 'I – Kvalitet krojenja ŠDS-a', polje: 'krojenje', grp: 'krojenjeStavke',
-      da: 'Primač se prilikom krojenja pridržava odredaba standarda',
-      ne: 'Primač se prilikom krojenja ne pridržava odredaba standarda:',
-      stavke: [
-        ['tanji', 'Krojenje vrši od tanjeg ka debljem kraju vretena stabla'],
-        ['greske', 'Ne uočava/ne uvažava greške poprečnog presjeka'],
-        ['odstupanje', 'Dužina/prečnik/netiva prostornog drveta odstupaju od Standarda'],
-        ['otpad', 'Mala iskorištenost - veliki % otpada'],
-      ] },
-    { naslov: 'II – Uspostava šumskog reda', polje: 'red', grp: 'redStavke',
-      da: 'Šumski red uspostavljen u skladu s Pravilnikom',
-      ne: 'Šumski red nije uspostavljen u skladu s Pravilnikom:',
-      stavke: [
-        ['grane', 'Grane lišćara nisu sasječene na 1 m i razbacane po sječini'],
-        ['panjevi', 'Nisu okorani panjevi posječenih stabala četinara'],
-        ['ustave', 'Nisu propisno obilježene ustave'],
-        ['gromade', 'Gromade četinara nisu propisno složene'],
-        ['slaganje', 'Slaganje prostornog drveta uz živa stabla'],
-      ] },
-    { naslov: 'III – Korištenje HTZ i PPZ zaštite', polje: 'htz', grp: 'htzStavke',
-      da: 'Pridržava se HTZ i PPZ odredaba',
-      ne: 'Ne pridržava se HTZ i PPZ odredaba:',
-      stavke: [
-        ['sljemovi', 'Ne koriste se šljemovi i rukavice'],
-        ['odjelo', 'Ne koristi se zaštitno odjelo'],
-        ['ulja', 'Ne koristi se biorazgradiva ulja'],
-        ['pomoc', 'Ne posjeduje ličnu prvu pomoć'],
-        ['vatra', 'Nedozvoljeno loženje vatre'],
-      ] },
-  ];
+  const SEKCIJE_W = OBRAZAC_SEKCIJE;
 
   // Kolone glavne tabele (težine isto kao u PDF-u)
-  const KW = [16, 13, 19, 13, 13, 15, 12, 19, 13, 13, 15, 12, 36];
+  const KW = [14, 14, 13, 14, 11, 11, 13, 9, 15, 11, 11, 13, 9, 38];
   const KSUM = KW.reduce((a, b) => a + b, 0);
   const COLW = KW.map(k => Math.round(k * CW / KSUM));
   COLW[COLW.length - 1] += CW - COLW.reduce((a, b) => a + b, 0);
@@ -2652,7 +2664,9 @@ async function exportObrazacWord() {
       const L = lijevo[i], R = desno[i];
       fr += row([
         cell(para(run(L[0] + ':', { b: true, sz: 15 })), { w: fw[0], borders: 'none' }),
-        cell(para(run(L[1], { sz: 15 })), { w: fw[1], borders: 'bottom' }),
+        cell(L[0] === 'Ugovor br.'
+          ? para(run('od 201___ god.', { sz: 15 }), { align: 'right' })
+          : para(run(L[1], { sz: 15 })), { w: fw[1], borders: 'bottom' }),
         cell(para(''), { w: fw[2], borders: 'none' }),
         R ? cell(para(run(R[0] + ':', { b: true, sz: 15 })), { w: fw[3], borders: 'none' }) : cell(para(''), { w: fw[3], borders: 'none' }),
         R ? cell(para(run(R[1], { sz: 15 })), { w: fw[4], borders: 'bottom' }) : cell(para(''), { w: fw[4], borders: 'none' }),
@@ -2662,34 +2676,38 @@ async function exportObrazacWord() {
 
     x += para(run('Preuzeti podaci iz knjige premjerbe br. _________ str. ____;____;____;____;____.', { sz: 14 }), { before: 80, after: 40 });
 
-    // Glavna tabela
+    // Glavna tabela (kolone i zaglavlje kao na papirnom obrascu)
     const hc = (t, i, o = {}) => cell(para(run(t, { b: true, sz: 13 }), { align: 'center' }),
       Object.assign({ w: COLW[i], shade: 'E6E6E6', mar: 20 }, o));
-    const sc = (t, i) => cell(para(run(t, { b: true, sz: 13 }), { align: 'center' }), { w: COLW[i], shade: 'F2F2F2', mar: 20 });
-    let tr = '';
     const wSpan = (a, b) => COLW.slice(a, b).reduce((s, v) => s + v, 0);
-    tr += row([
-      hc('Vrsta drveta', 0, { vmerge: 'restart' }), hc('Broj pločice', 1, { vmerge: 'restart' }),
-      cell(para(run('PREUZETI PODACI IZ KNJIGE PREMJERBE', { b: true, sz: 13 }), { align: 'center' }), { w: wSpan(2, 7), span: 5, shade: 'E6E6E6', mar: 20 }),
-      cell(para(run('PODACI KONTROLNOG PREMJERA', { b: true, sz: 13 }), { align: 'center' }), { w: wSpan(7, 12), span: 5, shade: 'E6E6E6', mar: 20 }),
-      hc('Primjedba', 12, { vmerge: 'restart' }),
+    const lijeve = ['Vrsta drveta','Vrsta sort.','Broj pločice','Klasa','Dužina (m)','Prečnik (cm)','Dimenzija složaja','V (m³)'];
+    const desne  = ['Klasa','Dužina (m)','Prečnik (cm)','Dimenzija složaja','V (m³)'];
+    let tr = row([
+      ...lijeve.map((t, i) => hc(t, i, { vmerge: 'restart' })),
+      cell(para(run('Podaci kontrolnog premjera', { b: true, sz: 13 }), { align: 'center' }), { w: wSpan(8, 13), span: 5, shade: 'E6E6E6', mar: 20 }),
+      hc('Primjedba', 13, { vmerge: 'restart' }),
     ], { h: 250 });
     tr += row([
-      hc('', 0, { vmerge: 'continue' }), hc('', 1, { vmerge: 'continue' }),
-      sc('Klasa', 2), sc('Dužina (m)', 3), sc('Prečnik (cm)', 4), sc('Dim. složaja', 5), sc('V (m³)', 6),
-      sc('Klasa', 7), sc('Dužina (m)', 8), sc('Prečnik (cm)', 9), sc('Dim. složaja', 10), sc('V (m³)', 11),
-      hc('', 12, { vmerge: 'continue' }),
+      ...lijeve.map((t, i) => hc('', i, { vmerge: 'continue' })),
+      ...desne.map((t, i) => hc(t, 8 + i)),
+      hc('', 13, { vmerge: 'continue' }),
     ], { h: 250 });
-    grupaRows.forEach(r => {
-      const vR = calcVRow(r, 'r'), vK = calcVRow(r, 'k');
-      const sh = rowHasDiff(r) ? 'FFF1F0' : null;
-      const dc = (t, i, left) => cell(para(run(t, { sz: 13 }), { align: left ? 'left' : 'center' }), { w: COLW[i], shade: sh, mar: 15 });
-      tr += row([
-        dc(r.vrsta || '', 0, true), dc(r.ploc || '', 1),
-        dc(r.rSort || '', 2), dc(fmtD(r.rDuz), 3), dc(r.rPrec || '-', 4), dc(r.rSlozDim || '-', 5), dc(fmtV(vR), 6),
-        dc(r.kSort || '', 7), dc(fmtD(r.kDuz), 8), dc(r.kPrec || '-', 9), dc(r.kSlozDim || '-', 10), dc(fmtV(vK), 11),
-        dc(primjedbaW(r), 12, true),
-      ], { h: 255 });
+    // Uvijek 12 redova (prazni ostaju za ručni upis, kao na papirnom obrascu)
+    const redovi = grupaRows.slice();
+    while (redovi.length < MAX_PO_IZVJESTAJU) redovi.push(null);
+    redovi.forEach(r => {
+      let vals;
+      if (r) {
+        const vR = calcVRow(r, 'r'), vK = calcVRow(r, 'k');
+        const rs = razdvojiSort(r.rSort);
+        vals = [r.vrsta || '', rs.vrsta, r.ploc || '', rs.klasa, fmtD(r.rDuz), r.rPrec || '-', r.rSlozDim || '-', fmtV(vR),
+                r.kSort || '', fmtD(r.kDuz), r.kPrec || '-', r.kSlozDim || '-', fmtV(vK), primjedbaW(r)];
+      } else {
+        vals = COLW.map(() => '');
+      }
+      const sh = r && rowHasDiff(r) ? 'FFF1F0' : null;
+      tr += row(vals.map((t, i) => cell(para(run(t, { sz: 13 }), { align: (i === 0 || i === 13) ? 'left' : 'center' }),
+        { w: COLW[i], shade: sh, mar: 15 })), { h: 255 });
     });
     x += table(COLW, tr);
 
@@ -2715,9 +2733,8 @@ async function exportObrazacWord() {
     let nap = para(run('IV – Napomena', { b: true, sz: 14 }), { after: 20 });
     nap += table([nw[0] - 120], nl(meta.napomena || '') + nl('') + nl(''));
     nap += para('');
-    let sig = para('', { before: 300 });
-    sig += para(run(meta.kontrolor || '', { b: true, sz: 15 }), { align: 'center', lineBelow: true, before: 200 });
-    sig += para(run('Kontrolu izvršio', { i: true, sz: 13, color: '555555' }), { align: 'center' });
+    let sig = para(run('Kontrolu izvršio', { sz: 15 }), { align: 'center', before: 300 });
+    sig += para(run(meta.kontrolor || '', { b: true, sz: 15 }), { align: 'center', lineBelow: true, before: 300 });
     x += para('', { after: 40 });
     x += table(nw, row([
       cell(nap, { w: nw[0], borders: 'none', valign: 'top' }),
@@ -3458,19 +3475,20 @@ async function exportObrazac() {
     // ── TABELA: zajednička konfiguracija kolona (ista za svaki list) ──
     const xT = mg, wT = CW;
     const COLS = [
-      {h:'Vrsta\ndrveta',   w:18, grp:''},
-      {h:'Broj\npločice',   w:15, grp:''},
-      {h:'Klasa',           w:20, grp:'r'},
-      {h:'Dužina\n(m)',     w:13, grp:'r'},
-      {h:'Prečnik\n(cm)',   w:13, grp:'r'},
-      {h:'Dim.\nsložaja',   w:16, grp:'r'},
-      {h:'V\n(m³)',         w:12, grp:'r'},
-      {h:'Klasa',           w:20, grp:'k'},
-      {h:'Dužina\n(m)',     w:13, grp:'k'},
-      {h:'Prečnik\n(cm)',   w:13, grp:'k'},
-      {h:'Dim.\nsložaja',   w:16, grp:'k'},
-      {h:'V\n(m³)',         w:12, grp:'k'},
-      {h:'Primjedba',       w:26, grp:''},
+      {h:'Vrsta\ndrveta',   w:15, grp:''},
+      {h:'Vrsta\nsort.',     w:16, grp:''},
+      {h:'Broj\npločice',   w:13, grp:''},
+      {h:'Klasa',           w:15, grp:'r'},
+      {h:'Dužina\n(m)',     w:12, grp:'r'},
+      {h:'Prečnik\n(cm)',   w:12, grp:'r'},
+      {h:'Dimenzija\nsložaja', w:14, grp:'r'},
+      {h:'V\n(m³)',         w:10, grp:'r'},
+      {h:'Klasa',           w:17, grp:'k'},
+      {h:'Dužina\n(m)',     w:12, grp:'k'},
+      {h:'Prečnik\n(cm)',   w:12, grp:'k'},
+      {h:'Dimenzija\nsložaja', w:14, grp:'k'},
+      {h:'V\n(m³)',         w:10, grp:'k'},
+      {h:'Primjedba',       w:30, grp:''},
     ];
     const tW = COLS.reduce((a,c)=>a+c.w,0);
     const sc = wT / tW;
@@ -3489,10 +3507,9 @@ async function exportObrazac() {
     function crtajTabHeader(ty) {
       doc.setFillColor(230,230,230); doc.rect(xT,ty,wT,GH,'F');
       doc.setFontSize(6.2); doc.setFont('DejaVuSans','bold'); doc.setTextColor(...BLACK);
-      doc.text('PREUZETI PODACI IZ KNJIGE PREMJERBE', rX+rW/2, ty+2.6, {align:'center'});
-      doc.text('PODACI KONTROLNOG PREMJERA', kX+kW/2, ty+2.6, {align:'center'});
+      doc.text('Podaci kontrolnog premjera', kX+kW/2, ty+2.6, {align:'center'});
       doc.setDrawColor(130,130,130); doc.setLineWidth(0.3);
-      doc.line(rX,ty,rX,ty+GH); doc.line(kX,ty,kX,ty+GH);
+      doc.line(kX,ty,kX,ty+GH);
       ty += GH;
       doc.setFillColor(245,245,245); doc.rect(xT,ty,wT,CH,'F');
       let cx = xT;
@@ -3520,37 +3537,7 @@ async function exportObrazac() {
       return parts.join(', ');
     }
 
-    const SEKCIJE = [
-      { naslov: 'I - KVALITET KROJENJA ŠDS-a', polje: 'krojenje', grp: 'krojenjeStavke',
-        da: 'Primač se prilikom krojenja pridržava odredaba standarda',
-        ne: 'Primač se prilikom krojenja ne pridržava odredaba standarda:',
-        stavke: [
-          ['tanji', 'Krojenje vrši od tanjeg ka debljem kraju vretena stabla'],
-          ['greske', 'Ne uočava/ne uvažava greške poprečnog presjeka'],
-          ['odstupanje', 'Dužina/prečnik/netiva prostornog drveta odstupaju od Standarda'],
-          ['otpad', 'Mala iskorištenost - veliki % otpada'],
-        ] },
-      { naslov: 'II - USPOSTAVA ŠUMSKOG REDA', polje: 'red', grp: 'redStavke',
-        da: 'Šumski red uspostavljen u skladu s Pravilnikom',
-        ne: 'Šumski red nije uspostavljen u skladu s Pravilnikom:',
-        stavke: [
-          ['grane', 'Grane lišćara nisu sasječene na 1 m i razbacane po sječini'],
-          ['panjevi', 'Nisu okorani panjevi posječenih stabala četinara'],
-          ['ustave', 'Nisu propisno obilježene ustave'],
-          ['gromade', 'Gromade četinara nisu propisno složene'],
-          ['slaganje', 'Slaganje prostornog drveta uz živa stabla'],
-        ] },
-      { naslov: 'III - KORIŠTENJE HTZ I PPZ ZAŠTITE', polje: 'htz', grp: 'htzStavke',
-        da: 'Pridržava se HTZ i PPZ odredaba',
-        ne: 'Ne pridržava se HTZ i PPZ odredaba:',
-        stavke: [
-          ['sljemovi', 'Ne koriste se šljemovi i rukavice'],
-          ['odjelo', 'Ne koristi se zaštitno odjelo'],
-          ['ulja', 'Ne koristi se biorazgradiva ulja'],
-          ['pomoc', 'Ne posjeduje ličnu prvu pomoć'],
-          ['vatra', 'Nedozvoljeno loženje vatre'],
-        ] },
-    ];
+    const SEKCIJE = OBRAZAC_SEKCIJE;
 
     // ── CRTANJE JEDNOG LISTA (naslov + zaglavlje + tabela + sekcije I-IV) ──
     function crtajList(grupaRows, brIzv, ukIzv) {
@@ -3586,7 +3573,9 @@ async function exportObrazac() {
         doc.setFont('DejaVuSans','normal');
         doc.text(String(val).substring(0,30), mg+labW, yl);
         doc.setDrawColor(180,180,180); doc.setLineWidth(0.15);
-        doc.line(mg+labW, yl+1, mg+half-4, yl+1);
+        const sufiks = lab === 'Ugovor br.' ? 'od 201___ god.' : '';
+        doc.line(mg+labW, yl+1, mg+half-4-(sufiks ? 24 : 0), yl+1);
+        if (sufiks) { doc.setFont('DejaVuSans','normal'); doc.text(sufiks, mg+half-4-22, yl); }
         yl += lineH;
       });
       desno.forEach(([lab,val]) => {
@@ -3609,29 +3598,41 @@ async function exportObrazac() {
 
       let yT = crtajTabHeader(y);
       let tabTopY = y;
-      grupaRows.forEach((r, idx) => {
+      // Tabela uvijek ima punih 12 redova (kao papirni obrazac) - višak ostaje prazan za ručni upis
+      const redovi = grupaRows.slice();
+      while (redovi.length < MAX_PO_IZVJESTAJU) redovi.push(null);
+      redovi.forEach((r, idx) => {
         if (yT+RH > DNO) {
           doc.setDrawColor(130,130,130); doc.setLineWidth(0.3);
           doc.rect(xT, tabTopY, wT, yT-tabTopY);
           doc.addPage(); yT = mg; tabTopY = yT; yT = crtajTabHeader(yT);
         }
-        const vK = calcVRow(r,'k'), vR = calcVRow(r,'r');
-        const vals = [
-          (r.vrsta||'').substring(0,14), (r.ploc||'').substring(0,11),
-          (r.rSort||'').substring(0,14), r.rDuz?parseFloat(r.rDuz).toFixed(2):'-',
-          r.rPrec?String(r.rPrec):'-', (r.rSlozDim||'-').substring(0,12),
-          vR!==null?vR.toFixed(2):'-',
-          (r.kSort||'').substring(0,14), r.kDuz?parseFloat(r.kDuz).toFixed(2):'-',
-          r.kPrec?String(r.kPrec):'-', (r.kSlozDim||'-').substring(0,12),
-          vK!==null?vK.toFixed(2):'-',
-          primjedba(r).substring(0,30),
-        ];
+        let vals;
+        if (r) {
+          const vK = calcVRow(r,'k'), vR = calcVRow(r,'r');
+          const rs = razdvojiSort(r.rSort);
+          vals = [
+            (r.vrsta||'').substring(0,12), (rs.vrsta||'').substring(0,14), (r.ploc||'').substring(0,11),
+            rs.klasa.substring(0,12), r.rDuz?parseFloat(r.rDuz).toFixed(2):'-',
+            r.rPrec?String(r.rPrec):'-', (r.rSlozDim||'-').substring(0,12),
+            vR!==null?vR.toFixed(2):'-',
+            (r.kSort||'').substring(0,16), r.kDuz?parseFloat(r.kDuz).toFixed(2):'-',
+            r.kPrec?String(r.kPrec):'-', (r.kSlozDim||'-').substring(0,12),
+            vK!==null?vK.toFixed(2):'-',
+            primjedba(r),
+          ];
+        } else {
+          vals = COLS.map(() => '');
+        }
         if (idx%2===1) { doc.setFillColor(250,250,250); doc.rect(xT,yT,wT,RH,'F'); }
         let cx = xT;
         COLS.forEach((col, ci) => {
           const cw = col.w*sc;
           doc.setFontSize(6.4); doc.setFont('DejaVuSans','normal'); doc.setTextColor(...BLACK);
-          doc.text(String(vals[ci]), cx+1.2, yT+RH-1.4);
+          const tv = String(vals[ci]);
+          const tw = doc.getTextWidth(tv), avail = cw - 2.4;
+          if (tw > avail) doc.setFontSize(Math.max(4.2, 6.4 * avail / tw));
+          doc.text(tv, cx+1.2, yT+RH-1.4);
           doc.setDrawColor(210,210,210); doc.setLineWidth(0.1);
           doc.line(cx,yT,cx,yT+RH);
           cx += cw;
@@ -3677,15 +3678,15 @@ async function exportObrazac() {
       // Ako sadržaj (duga napomena i sl.) dosegne taj prostor, potpis se spušta
       // odmah ispod sadržaja umjesto da ga prekrije.
       const sigW = 75, sigX = W - mg - sigW;
-      const sigLineY = Math.max(yL + 6, H - 14);
-      doc.setDrawColor(70,70,70); doc.setLineWidth(0.2);
-      doc.line(sigX, sigLineY, sigX + sigW, sigLineY);
+      const sigLineY = Math.max(yL + 10, H - 12);
+      doc.setFontSize(7.5); doc.setFont('DejaVuSans','normal'); doc.setTextColor(...BLACK);
+      doc.text('Kontrolu izvršio', sigX + sigW/2, sigLineY - 8, {align:'center'});
       if (meta.kontrolor) {
-        doc.setFontSize(7.5); doc.setFont('DejaVuSans','bold'); doc.setTextColor(...BLACK);
+        doc.setFontSize(7.5); doc.setFont('DejaVuSans','bold');
         doc.text(meta.kontrolor, sigX + sigW/2, sigLineY - 1.6, {align:'center'});
       }
-      doc.setFontSize(6.2); doc.setFont('DejaVuSans','italic'); doc.setTextColor(...GREY);
-      doc.text('Kontrolu izvršio', sigX + sigW/2, sigLineY + 3.2, {align:'center'});
+      doc.setDrawColor(70,70,70); doc.setLineWidth(0.2);
+      doc.line(sigX, sigLineY, sigX + sigW, sigLineY);
     }
 
     grupe.forEach((g, idx) => {
