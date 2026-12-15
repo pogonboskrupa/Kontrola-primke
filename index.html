@@ -1094,6 +1094,13 @@ button:focus-visible, select:focus-visible, input:focus-visible, .kard:focus-vis
         <div style="font-size:12px;color:var(--g5);">PREGLED izvršene kontrole primke – obrazac ŠDS</div>
       </div>
     </div>
+    <div class="menu-item" id="mi-plocice" onclick="otvoriPlociceModal();zatvoriModal('modal-meni')">
+      <div class="menu-icon mi-blue">🔖</div>
+      <div>
+        <div>Pošalji brojeve pločica</div>
+        <div style="font-size:12px;color:var(--g5);">Za poslovođu – da nađe primjerke u knjizi primke</div>
+      </div>
+    </div>
 
     <div class="menu-item" onclick="zatvoriModal('modal-meni');backToHome()">
       <div class="menu-icon mi-green">🏠</div>
@@ -1229,6 +1236,20 @@ button:focus-visible, select:focus-visible, input:focus-visible, .kard:focus-vis
   </div>
 </div>
 
+<!-- ══ BROJEVI PLOČICA MODAL ══ -->
+<div class="modal-overlay" id="modal-plocice" onclick="zatvoriModal('modal-plocice')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-handle"></div>
+    <h3>🔖 Pošalji brojeve pločica</h3>
+    <p class="obr-podnaslov">Pošalji poslovođi/primaču da pronađe ove brojeve u knjizi primke i izvrši kontrolu.</p>
+    <textarea id="plocice-tekst" readonly style="height:180px;"></textarea>
+    <div class="modal-btns">
+      <button class="btn btn-cancel" onclick="kopirajPlocice()">📋 Kopiraj</button>
+      <button class="btn btn-confirm" id="btn-podijeli-plocice" onclick="podijeliPlocice()">📤 Podijeli</button>
+    </div>
+  </div>
+</div>
+
 <!-- ══ PDF OVERLAY ══ -->
 <div class="pdf-overlay" id="pdf-overlay">
   <div class="pdf-spinner"></div>
@@ -1303,6 +1324,8 @@ function applyTipUI(tip) {
   if (miWord) miWord.style.display = tip === 'otprema' ? 'none' : '';
   const miObrazac = document.getElementById('mi-obrazac');
   if (miObrazac) miObrazac.style.display = tip === 'otprema' ? 'none' : '';
+  const miPlocice = document.getElementById('mi-plocice');
+  if (miPlocice) miPlocice.style.display = tip === 'otprema' ? 'none' : '';
 }
 
 function setHomeTab(tip) {
@@ -2198,6 +2221,45 @@ function obrazacChange() {
 function obrazacNapomenaChange(v) {
   document.getElementById('meta-napomena').value = v;
   autoSave();
+}
+
+// ══════════════════════════════════════════
+//  BROJEVI PLOČICA – za slanje poslovođi/primaču
+// ══════════════════════════════════════════
+function tekstBrojevaPlocica() {
+  const meta = getMeta();
+  const brojevi = rows.map(r => (r.ploc || '').trim()).filter(Boolean);
+  if (brojevi.length === 0) return null;
+  let naslov = 'Brojevi pločica za kontrolu';
+  if (meta.odjel) naslov += ' – ' + meta.odjel;
+  if (meta.datum) naslov += ' (' + fmtDatum(meta.datum) + ')';
+  const linije = brojevi.map((b, i) => (i + 1) + '. ' + b);
+  return naslov + ':\n\n' + linije.join('\n') + '\n\nUkupno: ' + brojevi.length + ' kom.';
+}
+
+function otvoriPlociceModal() {
+  const tekst = tekstBrojevaPlocica();
+  if (tekst === null) { showToast('Nema unesenih brojeva pločica'); return; }
+  document.getElementById('plocice-tekst').value = tekst;
+  document.getElementById('btn-podijeli-plocice').style.display = navigator.share ? '' : 'none';
+  otvoriModal('modal-plocice');
+}
+
+function kopirajPlocice() {
+  const tekst = document.getElementById('plocice-tekst').value;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(tekst)
+      .then(() => showToast('Kopirano – zalijepi u poruku poslovođi'))
+      .catch(() => showToast('Nije uspjelo kopiranje – označi tekst ručno'));
+  } else {
+    showToast('Nije uspjelo kopiranje – označi tekst ručno');
+  }
+}
+
+function podijeliPlocice() {
+  if (!navigator.share) return;
+  const tekst = document.getElementById('plocice-tekst').value;
+  navigator.share({ title: 'Brojevi pločica', text: tekst }).catch(() => {});
 }
 
 // ══════════════════════════════════════════
