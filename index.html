@@ -272,9 +272,11 @@ body {
   margin-top: 12px;
 }
 .section-label {
-  font-size: 10px; font-weight: 800; text-transform: uppercase;
-  letter-spacing: 0.08em; margin-bottom: 8px; padding: 4px 8px;
-  border-radius: 6px; display: inline-block;
+  font-size: 11.5px; font-weight: 800; text-transform: uppercase;
+  letter-spacing: 0.06em; margin-bottom: 10px; padding: 6px 12px;
+  border-radius: 7px; display: inline-block;
+  border-left: 3px solid currentColor;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
 }
 .sl-kontrolni { background: var(--kontr-p); color: var(--blue); }
 .sl-redovni { background: var(--gp); color: var(--gm); }
@@ -489,6 +491,33 @@ body {
   background: rgba(0,0,0,0.65); color: white; border: none;
   border-radius: 50%; width: 26px; height: 26px; font-size: 14px;
   display: flex; align-items: center; justify-content: center; cursor: pointer;
+}
+
+/* ══ FOTO GALERIJA (sve fotografije kontrole, grupisano po stablu) ══ */
+.foto-galerija { padding: 14px 16px calc(90px + var(--safe-bottom)); }
+.foto-gal-naslov { margin-bottom: 16px; }
+.fgn-glavni { font-size: 16px; font-weight: 800; color: var(--g9); }
+.fgn-sub { font-size: 12.5px; color: var(--g5); margin-top: 2px; }
+.foto-gal-grupa {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 12px; margin-bottom: 12px;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: border-color 0.15s;
+}
+.foto-gal-grupa:active { border-color: var(--gl); }
+.fgg-naslov {
+  display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.fgg-br { font-size: 12px; font-weight: 800; color: var(--gm); }
+.fgg-vrsta { font-size: 14px; font-weight: 700; color: var(--g9); }
+.fgg-ploc { font-size: 12px; color: var(--g5); margin-left: auto; }
+.fgg-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 6px;
+}
+.fgg-grid img {
+  width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px;
+  border: 1px solid var(--border); display: block;
 }
 
 /* ══ UVOZ MODAL ══ */
@@ -895,6 +924,10 @@ button:focus-visible, select:focus-visible, input:focus-visible, .kard:focus-vis
       <input type="text" id="meta-napomena" placeholder="Opća napomena...">
     </div>
   </div>
+  <div class="home-tabs">
+    <button class="home-tab active" id="ktab-lista" onclick="setKontrolaTab('lista')">📋 Lista</button>
+    <button class="home-tab" id="ktab-foto" onclick="setKontrolaTab('foto')">📷 Fotografije</button>
+  </div>
 </div>
 
 <!-- ══ PRINT HEADER (skriveno na ekranu, vidljivo pri štampi) ══ -->
@@ -977,8 +1010,11 @@ button:focus-visible, select:focus-visible, input:focus-visible, .kard:focus-vis
   </div>
 </div>
 
+<!-- ══ FOTO GALERIJA (sve fotografije iz kontrole, grupisano po stablu) ══ -->
+<div class="foto-galerija" id="foto-galerija" style="display:none"></div>
+
 <!-- ══ FAB ══ -->
-<button class="fab" onclick="addRow()" title="Dodaj sortiment" aria-label="Dodaj sortiment">+</button>
+<button class="fab" id="fab-dodaj" onclick="addRow()" title="Dodaj sortiment" aria-label="Dodaj sortiment">+</button>
 </div><!-- /screen-kontrola -->
 
 <!-- ══ TOAST ══ -->
@@ -1992,6 +2028,58 @@ function klasaDiffHTML(dSort, r) {
 // ══════════════════════════════════════════
 //  FOTO
 // ══════════════════════════════════════════
+// ══════════════════════════════════════════
+//  TAB: LISTA / FOTOGRAFIJE (unutar kontrole)
+// ══════════════════════════════════════════
+let kontrolaTab = 'lista';
+
+function setKontrolaTab(tab) {
+  kontrolaTab = tab;
+  document.getElementById('ktab-lista').classList.toggle('active', tab === 'lista');
+  document.getElementById('ktab-foto').classList.toggle('active', tab === 'foto');
+  document.getElementById('stablo-lista').style.display   = tab === 'lista' ? '' : 'none';
+  document.getElementById('foto-galerija').style.display  = tab === 'foto'  ? '' : 'none';
+  document.querySelector('.toolbar').style.display = tab === 'lista' ? '' : 'none';
+  document.getElementById('fab-dodaj').style.display = tab === 'lista' ? '' : 'none';
+  if (tab === 'foto') renderFotoGalerija();
+}
+
+function renderFotoGalerija() {
+  const cont = document.getElementById('foto-galerija');
+  const meta = getMeta();
+  const u = TIP_UI[activeTip] || TIP_UI.sjeca;
+  const redoviSaFoto = rows.filter(r => r.photos && r.photos.length > 0);
+  const ukupnoFoto = redoviSaFoto.reduce((a, r) => a + r.photos.length, 0);
+
+  let html = `<div class="foto-gal-naslov">
+    <div class="fgn-glavni">${esc(u.naslov)}${meta.odjel ? ' — Odjel: ' + esc(meta.odjel) : ''}</div>
+    <div class="fgn-sub">${ukupnoFoto} foto${ukupnoFoto===1?'grafija':'grafije'} · ${redoviSaFoto.length} ${redoviSaFoto.length===1?'stablo':'stabla'}</div>
+  </div>`;
+
+  if (redoviSaFoto.length === 0) {
+    html += `<div class="empty-state">
+      <div class="ei">📷</div>
+      <h3>Nema fotografija</h3>
+      <p>Dodaj fotografije na pojedinačnim stavkama u listi.</p>
+    </div>`;
+  } else {
+    redoviSaFoto.forEach(r => {
+      const idx = rows.findIndex(x => x.id === r.id) + 1;
+      html += `<div class="foto-gal-grupa" onclick="otvoriPhotoModal(${r.id}, ${idx})">
+        <div class="fgg-naslov">
+          <span class="fgg-br">#${idx}</span>
+          <span class="fgg-vrsta">${esc(r.vrsta || 'Vrsta nije odabrana')}</span>
+          ${r.ploc ? `<span class="fgg-ploc">Pločica: ${esc(r.ploc)}</span>` : ''}
+        </div>
+        <div class="fgg-grid">
+          ${r.photos.map(p => `<img src="${esc(p.data)}" alt="${esc(p.name)}" loading="lazy">`).join('')}
+        </div>
+      </div>`;
+    });
+  }
+  cont.innerHTML = html;
+}
+
 function otvoriPhotoModal(rowId, rowNum) {
   currentFotoId = rowId;
   const r = rows.find(x => x.id === rowId);
@@ -2032,6 +2120,7 @@ async function handleFotoFiles(e) {
     else console.warn('Foto nije učitana:', files[i].name, res.reason);
   });
   renderFotoGrid(); renderLista(); autoSave();
+  if (kontrolaTab === 'foto') renderFotoGalerija();
   showToast(ok === files.length ? `Dodano ${ok} foto(grafija)` : `Dodano ${ok} od ${files.length} fotografija`);
 }
 
@@ -2078,6 +2167,7 @@ function deleteFoto(idx) {
   if (!r) return;
   r.photos.splice(idx, 1);
   renderFotoGrid(); renderLista(); autoSave();
+  if (kontrolaTab === 'foto') renderFotoGalerija();
   showToast('Fotografija obrisana');
 }
 
@@ -3794,6 +3884,7 @@ function openKontrola(id) {
   document.getElementById('filter-razlika').value = '';
   document.getElementById('filter-ploc').value    = '';
   renderLista(); updateStats(); updateMetaBarVisibility();
+  setKontrolaTab('lista');
   showScreen('kontrola');
   window.scrollTo(0, 0);
 }
