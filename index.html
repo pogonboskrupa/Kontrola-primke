@@ -2653,7 +2653,7 @@ async function exportObrazacWord() {
       { align: 'right', pageBreakBefore: !prvi });
     x += para(run('PREGLED', { b: true, sz: 24 }), { align: 'center' });
     x += para(run('IZVRŠENE KONTROLE PRIMKE ŠUMSKIH DRVNIH SORTIMENATA', { b: true, sz: 19 }), { align: 'center' });
-    x += para(run('ZA DAN/MJESEC ' + (fmtDatum(meta.datum) || '____') + ' GODINE', { sz: 17 }), { align: 'center', after: 100 });
+    x += para(run('ZA DAN/MJESEC ______________ 201____ GODINE', { sz: 17 }), { align: 'center', after: 100 });
 
     // Polja zaglavlja (linije = donja ivica ćelije, u Wordu se pouzdano crta)
     const lijevo = [['PŠ/Pogon',''],['Gospodarska jedinica',''],['Odjel',meta.odjel||''],['Izvođač radova',''],['Ugovor br.','']];
@@ -2674,7 +2674,7 @@ async function exportObrazacWord() {
     }
     x += table(fw, fr);
 
-    x += para(run('Preuzeti podaci iz knjige premjerbe br. _________ str. ____;____;____;____;____.', { sz: 14 }), { before: 80, after: 40 });
+    x += para('', { after: 60 });
 
     // Glavna tabela (kolone i zaglavlje kao na papirnom obrascu)
     const hc = (t, i, o = {}) => cell(para(run(t, { b: true, sz: 13 }), { align: 'center' }),
@@ -2683,12 +2683,13 @@ async function exportObrazacWord() {
     const lijeve = ['Vrsta drveta','Vrsta sort.','Broj pločice','Klasa','Dužina (m)','Prečnik (cm)','Dimenzija složaja','V (m³)'];
     const desne  = ['Klasa','Dužina (m)','Prečnik (cm)','Dimenzija složaja','V (m³)'];
     let tr = row([
-      ...lijeve.map((t, i) => hc(t, i, { vmerge: 'restart' })),
+      cell(para(run('Preuzeti podaci iz knjige premjerbe br. _________ str. ____;____;____;____;____.', { b: true, sz: 13 }), { align: 'center' }),
+        { w: wSpan(0, 8), span: 8, shade: 'E6E6E6', mar: 20 }),
       cell(para(run('Podaci kontrolnog premjera', { b: true, sz: 13 }), { align: 'center' }), { w: wSpan(8, 13), span: 5, shade: 'E6E6E6', mar: 20 }),
       hc('Primjedba', 13, { vmerge: 'restart' }),
     ], { h: 250 });
     tr += row([
-      ...lijeve.map((t, i) => hc('', i, { vmerge: 'continue' })),
+      ...lijeve.map((t, i) => hc(t, i)),
       ...desne.map((t, i) => hc(t, 8 + i)),
       hc('', 13, { vmerge: 'continue' }),
     ], { h: 250 });
@@ -3508,6 +3509,7 @@ async function exportObrazac() {
       doc.setFillColor(230,230,230); doc.rect(xT,ty,wT,GH,'F');
       doc.setFontSize(6.2); doc.setFont('DejaVuSans','bold'); doc.setTextColor(...BLACK);
       doc.text('Podaci kontrolnog premjera', kX+kW/2, ty+2.6, {align:'center'});
+      doc.text('Preuzeti podaci iz knjige premjerbe br. _________ str. ____;____;____;____;____.', xT+(kX-xT)/2, ty+2.6, {align:'center'});
       doc.setDrawColor(130,130,130); doc.setLineWidth(0.3);
       doc.line(kX,ty,kX,ty+GH);
       ty += GH;
@@ -3550,7 +3552,7 @@ async function exportObrazac() {
       doc.setFontSize(9.5);
       doc.text('IZVRŠENE KONTROLE PRIMKE ŠUMSKIH DRVNIH SORTIMENATA', W/2, y+9, {align:'center'});
       doc.setFontSize(8.5); doc.setFont('DejaVuSans','normal');
-      doc.text('ZA DAN/MJESEC ' + (fmtDatum(meta.datum) || '____') + ' GODINE', W/2, y+13.5, {align:'center'});
+      doc.text('ZA DAN/MJESEC ______________ 201____ GODINE', W/2, y+13.5, {align:'center'});
       y += 17;
       doc.setDrawColor(140,140,140); doc.setLineWidth(0.25);
       doc.line(mg, y, W-mg, y);
@@ -3591,10 +3593,6 @@ async function exportObrazac() {
       doc.setDrawColor(140,140,140); doc.setLineWidth(0.25);
       doc.line(mg, y, W-mg, y);
       y += 3.5;
-
-      doc.setFontSize(7); doc.setFont('DejaVuSans','normal'); doc.setTextColor(...BLACK);
-      doc.text('Preuzeti podaci iz knjige premjerbe br. _________ str. ____;____;____;____;____.', mg, y);
-      y += 3.8;
 
       let yT = crtajTabHeader(y);
       let tabTopY = y;
