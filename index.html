@@ -2517,16 +2517,69 @@ function novaLista() {
 //  EXPORT WORD
 // ══════════════════════════════════════════
 // ══════════════════════════════════════════
-//  EXPORT WORD – ZVANIČNI OBRAZAC (isti sadržaj kao PDF, .doc format)
+//  EXPORT WORD – ZVANIČNI OBRAZAC (pravi .docx, isti sadržaj kao PDF)
 // ══════════════════════════════════════════
-function exportObrazacWord() {
+// HTML-u-.doc format se u Wordu pokvario (nema linija, ignorisana orijentacija,
+// preskakanje stranica), zato se generiše pravi OOXML .docx (zip preko JSZip).
+async function exportObrazacWord() {
   if (activeTip === 'otprema') { showToast('Zvanični izvještaj je dostupan samo za Kontrolu sječe'); return; }
   const meta = getMeta();
   if (rows.length === 0) { showToast('Nema zapisa za izvoz'); return; }
+  if (!window.JSZip) {
+    try { await loadScript('./vendor/jszip.min.js'); }
+    catch(e) {
+      alert('Biblioteka za Word nije dostupna na ovom uređaju. Otvori aplikaciju jednom dok si online da se sve preuzme za offline rad.');
+      return;
+    }
+  }
 
+  const xe = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   const fmtV = v => v !== null ? v.toFixed(2) : '-';
   const fmtD = v => v ? parseFloat(v).toFixed(2) : '-';
-  const cb = checked => checked ? '☒' : '☐';
+  const cbx = checked => checked ? '☒' : '☐';
+
+  // ── OOXML pomoćne funkcije ──
+  function run(t, o = {}) {
+    const f = o.sym ? '<w:rFonts w:ascii="Segoe UI Symbol" w:hAnsi="Segoe UI Symbol" w:cs="Segoe UI Symbol"/>' : '';
+    const rpr = f + (o.b ? '<w:b/>' : '') + (o.i ? '<w:i/>' : '') +
+      (o.color ? `<w:color w:val="${o.color}"/>` : '') +
+      (o.sz ? `<w:sz w:val="${o.sz}"/><w:szCs w:val="${o.sz}"/>` : '');
+    return `<w:r>${rpr ? `<w:rPr>${rpr}</w:rPr>` : ''}<w:t xml:space="preserve">${xe(t)}</w:t></w:r>`;
+  }
+  function para(runs, o = {}) {
+    const bdr = o.lineBelow ? '<w:pBdr><w:bottom w:val="single" w:sz="4" w:space="1" w:color="000000"/></w:pBdr>' : '';
+    const ppr = (o.pageBreakBefore ? '<w:pageBreakBefore/>' : '') + bdr +
+      `<w:spacing w:before="${o.before || 0}" w:after="${o.after || 0}"/>` +
+      (o.ind ? `<w:ind w:left="${o.ind}"/>` : '') +
+      (o.align ? `<w:jc w:val="${o.align}"/>` : '');
+    return `<w:p><w:pPr>${ppr}</w:pPr>${Array.isArray(runs) ? runs.join('') : runs}</w:p>`;
+  }
+  const B_ALL = (sz = 4, col = '000000') => ['top','left','bottom','right'].map(s =>
+    `<w:${s} w:val="single" w:sz="${sz}" w:space="0" w:color="${col}"/>`).join('');
+  function cell(content, o = {}) {
+    const borders = o.borders === 'none' ? '' :
+      o.borders === 'bottom' ? '<w:tcBorders><w:bottom w:val="single" w:sz="4" w:space="0" w:color="000000"/></w:tcBorders>' :
+      `<w:tcBorders>${B_ALL(4, o.bcol)}</w:tcBorders>`;
+    const tcpr = `<w:tcW w:w="${o.w}" w:type="dxa"/>` + (o.span ? `<w:gridSpan w:val="${o.span}"/>` : '') +
+      (o.vmerge ? (o.vmerge === 'restart' ? '<w:vMerge w:val="restart"/>' : '<w:vMerge/>') : '') +
+      borders + (o.shade ? `<w:shd w:val="clear" w:color="auto" w:fill="${o.shade}"/>` : '') +
+      (o.mar ? `<w:tcMar><w:top w:w="${o.mar}" w:type="dxa"/><w:left w:w="60" w:type="dxa"/><w:bottom w:w="${o.mar}" w:type="dxa"/><w:right w:w="60" w:type="dxa"/></w:tcMar>` : '') +
+      `<w:vAlign w:val="${o.valign || 'center'}"/>`;
+    return `<w:tc><w:tcPr>${tcpr}</w:tcPr>${content}</w:tc>`;
+  }
+  function row(cells, o = {}) {
+    const trpr = '<w:cantSplit/>' + (o.h ? `<w:trHeight w:val="${o.h}" w:hRule="${o.rule || 'atLeast'}"/>` : '');
+    return `<w:tr><w:trPr>${trpr}</w:trPr>${cells.join('')}</w:tr>`;
+  }
+  function table(widths, rowsXml) {
+    const total = widths.reduce((a, b) => a + b, 0);
+    return `<w:tbl><w:tblPr><w:tblW w:w="${total}" w:type="dxa"/><w:tblLayout w:type="fixed"/>` +
+      '<w:tblCellMar><w:left w:w="60" w:type="dxa"/><w:right w:w="60" w:type="dxa"/></w:tblCellMar></w:tblPr>' +
+      `<w:tblGrid>${widths.map(w => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${rowsXml}</w:tbl>`;
+  }
+
+  const PAGE_W = 16838, PAGE_H = 11906, MG = 510;
+  const CW = PAGE_W - 2 * MG;     // 15818 twips
 
   function primjedbaW(r) {
     const parts = [];
@@ -2535,11 +2588,7 @@ function exportObrazacWord() {
     if (dd!==null && Math.abs(dd)>0.001) parts.push('dužina '+(dd>0?'+':'')+dd.toFixed(2)+'m');
     if (r.kSort && r.rSort && r.kSort !== r.rSort) parts.push('klasa razl.');
     if (slozDimRazlika(r)) parts.push('složaj razl.');
-    return esc(parts.join(', '));
-  }
-
-  function poljeP(label, val) {
-    return `<p style="margin:1.5pt 0;">${esc(label)}: <span style="display:inline-block; width:62%; border-bottom:0.75pt solid #000;">${esc(val||'')}&nbsp;</span></p>`;
+    return parts.join(', ');
   }
 
   const SEKCIJE_W = [
@@ -2574,168 +2623,155 @@ function exportObrazacWord() {
       ] },
   ];
 
+  // Kolone glavne tabele (težine isto kao u PDF-u)
+  const KW = [16, 13, 19, 13, 13, 15, 12, 19, 13, 13, 15, 12, 36];
+  const KSUM = KW.reduce((a, b) => a + b, 0);
+  const COLW = KW.map(k => Math.round(k * CW / KSUM));
+  COLW[COLW.length - 1] += CW - COLW.reduce((a, b) => a + b, 0);
+
   const MAX_PO_IZVJESTAJU = 12;
   const grupe = [];
   for (let gi = 0; gi < rows.length; gi += MAX_PO_IZVJESTAJU) grupe.push(rows.slice(gi, gi + MAX_PO_IZVJESTAJU));
 
-  function renderList(grupaRows, brIzv, ukIzv) {
-    const dataRows = grupaRows.map(r => {
+  function renderList(grupaRows, brIzv, ukIzv, prvi) {
+    let x = '';
+
+    // Naslov
+    x += para(run('ŠPD Unsko-sanske šume' + (ukIzv > 1 ? `   ·   List ${brIzv} / ${ukIzv}` : ''), { sz: 14, color: '666666' }),
+      { align: 'right', pageBreakBefore: !prvi });
+    x += para(run('PREGLED', { b: true, sz: 24 }), { align: 'center' });
+    x += para(run('IZVRŠENE KONTROLE PRIMKE ŠUMSKIH DRVNIH SORTIMENATA', { b: true, sz: 19 }), { align: 'center' });
+    x += para(run('ZA DAN/MJESEC ' + (fmtDatum(meta.datum) || '____') + ' GODINE', { sz: 17 }), { align: 'center', after: 100 });
+
+    // Polja zaglavlja (linije = donja ivica ćelije, u Wordu se pouzdano crta)
+    const lijevo = [['PŠ/Pogon',''],['Gospodarska jedinica',''],['Odjel',meta.odjel||''],['Izvođač radova',''],['Ugovor br.','']];
+    const desno  = [['Primač na šuma panju',meta.primka||''],['Radnik u primci',''],['Krojač/razmjerač ŠDS',''],['Broj čekića primke','']];
+    const fw = [2500, 4900, 600, 2900, CW - 2500 - 4900 - 600 - 2900];
+    let fr = '';
+    for (let i = 0; i < lijevo.length; i++) {
+      const L = lijevo[i], R = desno[i];
+      fr += row([
+        cell(para(run(L[0] + ':', { b: true, sz: 15 })), { w: fw[0], borders: 'none' }),
+        cell(para(run(L[1], { sz: 15 })), { w: fw[1], borders: 'bottom' }),
+        cell(para(''), { w: fw[2], borders: 'none' }),
+        R ? cell(para(run(R[0] + ':', { b: true, sz: 15 })), { w: fw[3], borders: 'none' }) : cell(para(''), { w: fw[3], borders: 'none' }),
+        R ? cell(para(run(R[1], { sz: 15 })), { w: fw[4], borders: 'bottom' }) : cell(para(''), { w: fw[4], borders: 'none' }),
+      ], { h: 290 });
+    }
+    x += table(fw, fr);
+
+    x += para(run('Preuzeti podaci iz knjige premjerbe br. _________ str. ____;____;____;____;____.', { sz: 14 }), { before: 80, after: 40 });
+
+    // Glavna tabela
+    const hc = (t, i, o = {}) => cell(para(run(t, { b: true, sz: 13 }), { align: 'center' }),
+      Object.assign({ w: COLW[i], shade: 'E6E6E6', mar: 20 }, o));
+    const sc = (t, i) => cell(para(run(t, { b: true, sz: 13 }), { align: 'center' }), { w: COLW[i], shade: 'F2F2F2', mar: 20 });
+    let tr = '';
+    const wSpan = (a, b) => COLW.slice(a, b).reduce((s, v) => s + v, 0);
+    tr += row([
+      hc('Vrsta drveta', 0, { vmerge: 'restart' }), hc('Broj pločice', 1, { vmerge: 'restart' }),
+      cell(para(run('PREUZETI PODACI IZ KNJIGE PREMJERBE', { b: true, sz: 13 }), { align: 'center' }), { w: wSpan(2, 7), span: 5, shade: 'E6E6E6', mar: 20 }),
+      cell(para(run('PODACI KONTROLNOG PREMJERA', { b: true, sz: 13 }), { align: 'center' }), { w: wSpan(7, 12), span: 5, shade: 'E6E6E6', mar: 20 }),
+      hc('Primjedba', 12, { vmerge: 'restart' }),
+    ], { h: 250 });
+    tr += row([
+      hc('', 0, { vmerge: 'continue' }), hc('', 1, { vmerge: 'continue' }),
+      sc('Klasa', 2), sc('Dužina (m)', 3), sc('Prečnik (cm)', 4), sc('Dim. složaja', 5), sc('V (m³)', 6),
+      sc('Klasa', 7), sc('Dužina (m)', 8), sc('Prečnik (cm)', 9), sc('Dim. složaja', 10), sc('V (m³)', 11),
+      hc('', 12, { vmerge: 'continue' }),
+    ], { h: 250 });
+    grupaRows.forEach(r => {
       const vR = calcVRow(r, 'r'), vK = calcVRow(r, 'k');
-      const hasDiff = rowHasDiff(r);
-      const bg = hasDiff ? ' bgcolor="#FFF1F0"' : '';
-      return `<tr${bg}>
-        <td class="lt">${esc(r.vrsta||'')}</td>
-        <td class="ct">${esc(r.ploc||'')}</td>
-        <td class="ct">${esc(r.rSort||'')}</td>
-        <td class="ct">${fmtD(r.rDuz)}</td>
-        <td class="ct">${r.rPrec||'-'}</td>
-        <td class="ct">${esc(r.rSlozDim||'-')}</td>
-        <td class="ct">${fmtV(vR)}</td>
-        <td class="ct">${esc(r.kSort||'')}</td>
-        <td class="ct">${fmtD(r.kDuz)}</td>
-        <td class="ct">${r.kPrec||'-'}</td>
-        <td class="ct">${esc(r.kSlozDim||'-')}</td>
-        <td class="ct">${fmtV(vK)}</td>
-        <td class="lt">${primjedbaW(r)}</td>
-      </tr>`;
-    }).join('\n        ');
+      const sh = rowHasDiff(r) ? 'FFF1F0' : null;
+      const dc = (t, i, left) => cell(para(run(t, { sz: 13 }), { align: left ? 'left' : 'center' }), { w: COLW[i], shade: sh, mar: 15 });
+      tr += row([
+        dc(r.vrsta || '', 0, true), dc(r.ploc || '', 1),
+        dc(r.rSort || '', 2), dc(fmtD(r.rDuz), 3), dc(r.rPrec || '-', 4), dc(r.rSlozDim || '-', 5), dc(fmtV(vR), 6),
+        dc(r.kSort || '', 7), dc(fmtD(r.kDuz), 8), dc(r.kPrec || '-', 9), dc(r.kSlozDim || '-', 10), dc(fmtV(vK), 11),
+        dc(primjedbaW(r), 12, true),
+      ], { h: 255 });
+    });
+    x += table(COLW, tr);
 
-    const sekcijeHTML = SEKCIJE_W.map(sek => `
-      <td style="width:33.3%; border:0.75pt solid #000; vertical-align:top; padding:3pt 5pt; font-size:6.3pt;">
-        <p class="bl" style="margin-bottom:3pt;">${esc(sek.naslov)}</p>
-        <p>${cb(obrazac[sek.polje]==='da')} ${esc(sek.da)}</p>
-        <p>${cb(obrazac[sek.polje]==='ne')} ${esc(sek.ne)}</p>
-        ${sek.stavke.map(([key,label]) => `<p>&nbsp;&nbsp;${cb(obrazac[sek.grp][key])} ${esc(label)}</p>`).join('\n        ')}
-      </td>`).join('\n      ');
+    // Sekcije I–III (tri kolone)
+    const sw = Math.floor(CW / 3);
+    const sekW = [sw, sw, CW - 2 * sw];
+    const sekCells = SEKCIJE_W.map((sek, i) => {
+      let c = para(run(sek.naslov, { b: true, sz: 14 }), { after: 30 });
+      c += para([run(cbx(obrazac[sek.polje] === 'da'), { sym: true, sz: 13 }), run(' ' + sek.da, { sz: 12 })]);
+      c += para([run(cbx(obrazac[sek.polje] === 'ne'), { sym: true, sz: 13 }), run(' ' + sek.ne, { sz: 12 })]);
+      sek.stavke.forEach(([key, label]) => {
+        c += para([run(cbx(obrazac[sek.grp][key]), { sym: true, sz: 13 }), run(' ' + label, { sz: 12 })], { ind: 200 });
+      });
+      return cell(c, { w: sekW[i], valign: 'top', mar: 40 });
+    });
+    x += para('', { after: 60 });
+    x += table(sekW, row(sekCells));
 
-    return `
-    <table style="width:100%; border:none; margin-bottom:2pt;">
-      <tr>
-        <td class="nb" style="width:33%;"></td>
-        <td class="nb ct" style="width:34%;">
-          <p style="font-size:12pt; font-weight:bold; letter-spacing:0.5pt; margin:0;">PREGLED</p>
-          <p style="font-size:9.5pt; font-weight:bold; margin:1pt 0;">IZVRŠENE KONTROLE PRIMKE ŠUMSKIH DRVNIH SORTIMENATA</p>
-          <p style="font-size:8.5pt; margin:0;">ZA DAN/MJESEC ${esc(fmtDatum(meta.datum) || '____')} GODINE</p>
-        </td>
-        <td class="nb rt" style="width:33%; font-size:7pt; color:#555; vertical-align:top;">
-          ŠPD Unsko-sanske šume${ukIzv > 1 ? `<br>List ${brIzv} / ${ukIzv}` : ''}
-        </td>
-      </tr>
-    </table>
-
-    <table style="width:100%; border:none; margin-bottom:4pt; font-size:7.3pt;">
-      <tr>
-        <td class="nb" style="width:50%; vertical-align:top; padding-right:8pt;">
-          ${poljeP('PŠ/Pogon', '')}
-          ${poljeP('Gospodarska jedinica', '')}
-          ${poljeP('Odjel', meta.odjel)}
-          ${poljeP('Izvođač radova', '')}
-          ${poljeP('Ugovor br.', '')}
-        </td>
-        <td class="nb" style="width:50%; vertical-align:top; padding-left:8pt;">
-          ${poljeP('Primač na šuma panju', meta.primka)}
-          ${poljeP('Radnik u primci', '')}
-          ${poljeP('Krojač/razmjerač ŠDS', '')}
-          ${poljeP('Broj čekića primke', '')}
-        </td>
-      </tr>
-    </table>
-
-    <p style="font-size:7pt; margin:0 0 3pt 0;">Preuzeti podaci iz knjige premjerbe br. _________ str. ____;____;____;____;____.</p>
-
-    <table style="width:100%; border-collapse:collapse;">
-      <thead>
-        <tr>
-          <th class="hd" rowspan="2" style="width:9%;">Vrsta drveta</th>
-          <th class="hd" rowspan="2" style="width:7%;">Broj pločice</th>
-          <th class="sh" colspan="5">Preuzeti podaci iz knjige premjerbe</th>
-          <th class="sh" colspan="5">Podaci kontrolnog premjera</th>
-          <th class="hd" rowspan="2" style="width:12%;">Primjedba</th>
-        </tr>
-        <tr>
-          <th class="sh" style="width:7%;">Klasa</th>
-          <th class="sh" style="width:6%;">Dužina (m)</th>
-          <th class="sh" style="width:6%;">Prečnik (cm)</th>
-          <th class="sh" style="width:7%;">Dim. složaja</th>
-          <th class="sh" style="width:5%;">V (m³)</th>
-          <th class="sh" style="width:7%;">Klasa</th>
-          <th class="sh" style="width:6%;">Dužina (m)</th>
-          <th class="sh" style="width:6%;">Prečnik (cm)</th>
-          <th class="sh" style="width:7%;">Dim. složaja</th>
-          <th class="sh" style="width:5%;">V (m³)</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${dataRows}
-      </tbody>
-    </table>
-
-    <table style="width:100%; border-collapse:collapse; margin-top:4pt;">
-      <tr>
-        ${sekcijeHTML}
-      </tr>
-    </table>
-
-    <table style="width:100%; border:none; margin-top:3pt;">
-      <tr>
-        <td class="nb" style="width:60%; vertical-align:top; font-size:6.5pt;">
-          <p class="bl" style="margin-bottom:2pt;">IV – Napomena</p>
-          <p style="border-bottom:0.75pt solid #000; min-height:10pt; margin:0 0 4pt 0;">${esc(meta.napomena||'')}&nbsp;</p>
-          <p style="border-bottom:0.75pt solid #000; min-height:10pt; margin:0 0 4pt 0;">&nbsp;</p>
-          <p style="border-bottom:0.75pt solid #000; min-height:10pt; margin:0 0 4pt 0;">&nbsp;</p>
-        </td>
-        <td class="nb" style="width:40%; vertical-align:bottom; text-align:center; font-size:7pt;">
-          <p style="border-bottom:0.75pt solid #000; min-height:12pt; margin:0 10pt;">${esc(meta.kontrolor||'')}&nbsp;</p>
-          <p style="margin:2pt 10pt 0; font-style:italic; font-size:6.5pt;">Kontrolu izvršio</p>
-        </td>
-      </tr>
-    </table>`;
+    // IV – Napomena: tri linije (prvi red nosi uneseni tekst) + potpis desno
+    const nw = [9600, CW - 9600];
+    // Linije kao redovi tabele (susjedni paragrafi s istim rubom se u Wordu spoje u jedan)
+    const nl = (t) => row([cell(para(run(t, { sz: 13 })), { w: nw[0] - 120, borders: 'bottom', valign: 'bottom' })], { h: 330 });
+    let nap = para(run('IV – Napomena', { b: true, sz: 14 }), { after: 20 });
+    nap += table([nw[0] - 120], nl(meta.napomena || '') + nl('') + nl(''));
+    nap += para('');
+    let sig = para('', { before: 300 });
+    sig += para(run(meta.kontrolor || '', { b: true, sz: 15 }), { align: 'center', lineBelow: true, before: 200 });
+    sig += para(run('Kontrolu izvršio', { i: true, sz: 13, color: '555555' }), { align: 'center' });
+    x += para('', { after: 40 });
+    x += table(nw, row([
+      cell(nap, { w: nw[0], borders: 'none', valign: 'top' }),
+      cell(sig, { w: nw[1], borders: 'none', valign: 'bottom', mar: 0 }),
+    ]));
+    return x;
   }
 
-  const listovi = grupe.map((g, idx) => renderList(g, idx+1, grupe.length))
-    .map((html, idx) => idx === 0 ? html : `<div style="page-break-before:always;">${html}</div>`)
-    .join('\n');
+  const body = grupe.map((g, i) => renderList(g, i + 1, grupe.length, i === 0)).join('');
+  const documentXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' +
+    body +
+    `<w:sectPr><w:pgSz w:w="${PAGE_W}" w:h="${PAGE_H}" w:orient="landscape"/>` +
+    `<w:pgMar w:top="${MG}" w:right="${MG}" w:bottom="${MG}" w:left="${MG}" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr>` +
+    '</w:body></w:document>';
 
-  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office"
-xmlns:w="urn:schemas-microsoft-com:office:word"
-xmlns="http://www.w3.org/TR/REC-html40">
-<head>
-<meta charset="UTF-8">
-<!--[if gte mso 9]><xml>
-<w:WordDocument>
-  <w:View>Print</w:View>
-  <w:DoNotOptimizeForBrowser/>
-</w:WordDocument>
-</xml><![endif]-->
-<style>
-  @page WordSection1 {
-    size: 842pt 595pt;
-    margin: 24pt 22pt 24pt 22pt;
-    mso-page-orientation: landscape;
-  }
-  div.WordSection1 { page: WordSection1; }
-  body { font-family: Arial, sans-serif; font-size: 7.5pt; color: #000; margin: 0; }
-  table { border-collapse: collapse; }
-  td, th { border: 0.75pt solid #000; padding: 1.5pt 3pt; vertical-align: middle; font-size: 6.8pt; }
-  .nb { border: none; }
-  .ct { text-align: center; }
-  .lt { text-align: left; }
-  .rt { text-align: right; }
-  .hd { background-color: #e6e6e6; font-weight: bold; text-align: center; font-size: 6.6pt; }
-  .sh { background-color: #f2f2f2; font-weight: bold; text-align: center; font-size: 6.6pt; }
-  .bl { font-weight: bold; }
-  p { margin: 1pt 0; line-height: 1.25; }
-</style>
-</head>
-<body>
-<div class="WordSection1">
-${listovi}
-</div>
-</body>
-</html>`;
+  const stylesXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults>' +
+    '<w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial" w:eastAsia="Arial"/><w:sz w:val="16"/><w:szCs w:val="16"/><w:lang w:val="hr-BA"/></w:rPr></w:rPrDefault>' +
+    '<w:pPrDefault><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault>' +
+    '</w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>';
 
-  downloadBlob(new Blob(['﻿' + html], { type: 'application/msword' }),
-    `Zvanicni_izvjestaj_${meta.odjel || 'export'}_${meta.datum || todayISO()}.doc`);
+  const zip = new JSZip();
+  const zf = zip.file.bind(zip);
+  zip.file = (n, d) => zf(n, d, { createFolders: false });
+  zip.file('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+    '<Default Extension="xml" ContentType="application/xml"/>' +
+    '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
+    '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>' +
+    '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>' +
+    '</Types>');
+  zip.file('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>' +
+    '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>' +
+    '</Relationships>');
+  zip.file('word/_rels/document.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+    '</Relationships>');
+  zip.file('docProps/core.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/">' +
+    `<dc:title>${xe('Pregled izvršene kontrole primke' + (meta.datum ? ' - ' + fmtDatum(meta.datum) : ''))}</dc:title>` +
+    `<dc:creator>${xe(meta.kontrolor || 'ŠPD Unsko-sanske šume')}</dc:creator></cp:coreProperties>`);
+  zip.file('word/styles.xml', stylesXml);
+  zip.file('word/document.xml', documentXml);
+
+  const blob = await zip.generateAsync({
+    type: 'blob', compression: 'DEFLATE',
+    mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  });
+  downloadBlob(blob, `Zvanicni_izvjestaj_${meta.odjel || 'export'}_${meta.datum || todayISO()}.docx`);
   showToast('Zvanični izvještaj (Word) preuzet');
 }
 

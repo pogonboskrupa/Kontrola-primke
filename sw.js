@@ -1,4 +1,4 @@
-const VERSION = 'kp-v11';
+const VERSION = 'kp-v12';
 const CORE_CACHE = `${VERSION}-core`;
 const RUNTIME_CACHE = `${VERSION}-runtime`;
 
@@ -24,6 +24,7 @@ const CORE_ASSETS = [
 const VAZNI_ASSETS = [
   './vendor/jspdf.umd.min.js',
   './vendor/fonts-bs.js',
+  './vendor/jszip.min.js',
 ];
 
 // Opcioni resursi: ako ne prođu, instalacija ne smije pasti
