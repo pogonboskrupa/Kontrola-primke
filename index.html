@@ -3401,12 +3401,12 @@ async function exportObrazac() {
     const COLS = [
       {h:'Vrsta\ndrveta',   w:18, grp:''},
       {h:'Broj\npločice',   w:15, grp:''},
-      {h:'Sort./\nKlasa',   w:20, grp:'r'},
+      {h:'Klasa',           w:20, grp:'r'},
       {h:'Dužina\n(m)',     w:13, grp:'r'},
       {h:'Prečnik\n(cm)',   w:13, grp:'r'},
       {h:'Dim.\nsložaja',   w:16, grp:'r'},
       {h:'V\n(m³)',         w:12, grp:'r'},
-      {h:'Sort./\nKlasa',   w:20, grp:'k'},
+      {h:'Klasa',           w:20, grp:'k'},
       {h:'Dužina\n(m)',     w:13, grp:'k'},
       {h:'Prečnik\n(cm)',   w:13, grp:'k'},
       {h:'Dim.\nsložaja',   w:16, grp:'k'},
@@ -3544,6 +3544,10 @@ async function exportObrazac() {
       doc.line(mg, y, W-mg, y);
       y += 3.5;
 
+      doc.setFontSize(7); doc.setFont('DejaVuSans','normal'); doc.setTextColor(...BLACK);
+      doc.text('Preuzeti podaci iz knjige premjerbe br. _________ str. ____;____;____;____;____.', mg, y);
+      y += 3.8;
+
       let yT = crtajTabHeader(y);
       let tabTopY = y;
       grupaRows.forEach((r, idx) => {
@@ -3597,10 +3601,18 @@ async function exportObrazac() {
       });
       let yL = maxYCol + 3;
       yL = naslovSek(xL, yL, wL, 'IV - NAPOMENA');
+      // Tri reda linija za ručni upis, kao na izvornom obrascu - uneseni tekst
+      // (ako postoji) se ispiše iznad odgovarajuće linije, ostatak ostaje prazan.
       doc.setFontSize(6.4); doc.setFont('DejaVuSans','normal'); doc.setTextColor(...BLACK);
-      const napLines = doc.splitTextToSize(meta.napomena || '(nema napomene)', wL);
-      napLines.forEach((ln,i) => doc.text(ln, xL, yL+i*2.8));
-      yL += napLines.length*2.8;
+      const napLineH = 4.4;
+      const napTextLines = meta.napomena ? doc.splitTextToSize(meta.napomena, wL) : [];
+      for (let i = 0; i < 3; i++) {
+        const ly = yL + i*napLineH;
+        if (napTextLines[i]) doc.text(napTextLines[i], xL, ly);
+        doc.setDrawColor(170,170,170); doc.setLineWidth(0.15);
+        doc.line(xL, ly+1.3, xL+wL, ly+1.3);
+      }
+      yL += 3*napLineH;
 
       // Potpis "Kontrolu izvršio" - donji desni ugao, kao na izvornom obrascu.
       // Ako sadržaj (duga napomena i sl.) dosegne taj prostor, potpis se spušta
@@ -3614,7 +3626,7 @@ async function exportObrazac() {
         doc.text(meta.kontrolor, sigX + sigW/2, sigLineY - 1.6, {align:'center'});
       }
       doc.setFontSize(6.2); doc.setFont('DejaVuSans','italic'); doc.setTextColor(...GREY);
-      doc.text('Kontrolu izvršio (ime i prezime)', sigX + sigW/2, sigLineY + 3.2, {align:'center'});
+      doc.text('Kontrolu izvršio', sigX + sigW/2, sigLineY + 3.2, {align:'center'});
     }
 
     grupe.forEach((g, idx) => {
