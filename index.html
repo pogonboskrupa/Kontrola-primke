@@ -2685,9 +2685,9 @@ function imgFormat(dataUrl) {
 
 async function exportPDF() {
   if (rows.length === 0) { showToast('Nema zapisa za izvoz'); return; }
-  if (!window.jspdf) {
+  if (!window.jspdf || !window.KP_FONTS) {
     try {
-      await loadScript('./vendor/jspdf.umd.min.js');
+      await ucitajResurseZaPDF();
     } catch(e) {
       alert('PDF biblioteka nije dostupna na ovom uređaju. Otvori aplikaciju jednom dok si online da se sve preuzme za offline rad.');
       return;
@@ -2701,6 +2701,7 @@ async function exportPDF() {
     const { jsPDF } = window.jspdf;
     // A4 horizontalno – vise prostora za tabelu s 14 kolona
     const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+    registrujFontove(doc);
     const meta = getMeta();
     const W = 297, H = 210, mg = 12;
     const CW = W - mg * 2;
@@ -2712,9 +2713,9 @@ async function exportPDF() {
 
     const jeOtprema = activeTip === 'otprema';
     doc.setProperties({
-      title: (jeOtprema ? 'Kontrola otpreme' : 'Kontrola sjece') + (meta.datum ? ' - ' + fmtDatum(meta.datum) : ''),
-      subject: jeOtprema ? 'Kontrola otpreme sumskih sortimenata' : 'Kontrola sjece sumskih drvnih sortimenata',
-      author: meta.kontrolor || 'SPD Unsko-sanske sume',
+      title: (jeOtprema ? 'Kontrola otpreme' : 'Kontrola sječe') + (meta.datum ? ' - ' + fmtDatum(meta.datum) : ''),
+      subject: jeOtprema ? 'Kontrola otpreme šumskih sortimenata' : 'Kontrola sječe šumskih drvnih sortimenata',
+      author: meta.kontrolor || 'ŠPD Unsko-sanske šume',
       creator: 'Kontrola primke',
     });
 
@@ -2735,10 +2736,10 @@ async function exportPDF() {
 
     // ── ZAGLAVLJE ────────────────────────────────────────────────────
     doc.setFillColor(...GD); doc.rect(0,0,W,17,'F');
-    doc.setFontSize(14); doc.setFont('helvetica','bold'); doc.setTextColor(255,255,255);
-    doc.text('SPD UNSKO SANSKE SUME', mg, 8);
-    doc.setFontSize(8); doc.setFont('helvetica','normal'); doc.setTextColor(160,210,180);
-    doc.text(jeOtprema ? 'KONTROLA OTPREME SUMSKIH SORTIMENATA' : 'KONTROLA SJECE SUMSKIH SORTIMENATA', mg, 14);
+    doc.setFontSize(14); doc.setFont('DejaVuSans','bold'); doc.setTextColor(255,255,255);
+    doc.text('ŠPD UNSKO SANSKE ŠUME', mg, 8);
+    doc.setFontSize(8); doc.setFont('DejaVuSans','normal'); doc.setTextColor(160,210,180);
+    doc.text(jeOtprema ? 'KONTROLA OTPREME ŠUMSKIH SORTIMENATA' : 'KONTROLA SJEČE ŠUMSKIH SORTIMENATA', mg, 14);
     doc.setFontSize(7); doc.setTextColor(200,230,210);
     const genDatum = new Date().toLocaleDateString('hr-HR');
     const genVrijeme = new Date().toLocaleTimeString('hr-HR');
@@ -2749,7 +2750,7 @@ async function exportPDF() {
     doc.setFillColor(...GM); doc.rect(0,y,W,14,'F');
     const metaPolja = [
       ['KONTROLANT', meta.kontrolor||'nije uneseno'],
-      [jeOtprema ? 'KUPAC' : 'PRIMAC', meta.primka||'nije uneseno'],
+      [jeOtprema ? 'KUPAC' : 'PRIMAČ', meta.primka||'nije uneseno'],
       ['ODJEL',      meta.odjel    ||'nije uneseno'],
       ['DATUM',      meta.datum    ||'nije uneseno'],
     ];
@@ -2757,15 +2758,15 @@ async function exportPDF() {
     const mfw = (CW-38) / metaPolja.length;
     metaPolja.forEach(([lab, val], i) => {
       const mx = mg + i * (mfw + 38/metaPolja.length);
-      doc.setFontSize(6); doc.setFont('helvetica','bold'); doc.setTextColor(160,210,180);
+      doc.setFontSize(6); doc.setFont('DejaVuSans','bold'); doc.setTextColor(160,210,180);
       doc.text(lab, mx, y+5.5);
-      doc.setFontSize(8.5); doc.setFont('helvetica','bold'); doc.setTextColor(255,255,255);
+      doc.setFontSize(8.5); doc.setFont('DejaVuSans','bold'); doc.setTextColor(255,255,255);
       doc.text(String(val).substring(0,24), mx, y+11.5);
     });
     // Status badge
     if (ukDiff===0) { doc.setFillColor(52,168,83); } else { doc.setFillColor(...RED); }
     doc.roundedRect(W-mg-34, y+3, 34, 8, 2, 2, 'F');
-    doc.setFontSize(7); doc.setFont('helvetica','bold'); doc.setTextColor(255,255,255);
+    doc.setFontSize(7); doc.setFont('DejaVuSans','bold'); doc.setTextColor(255,255,255);
     const statusTxt = ukDiff===0 ? 'BEZ RAZLIKA' : (ukDiff+' RAZLIKA');
     doc.text(statusTxt, W-mg-17, y+8.2, {align:'center'});
     y += 14;
@@ -2774,20 +2775,20 @@ async function exportPDF() {
     doc.setFillColor(...G1); doc.rect(0,y,W,12,'F');
     const statPolja = [
       {lab:'UKUPNO ZAPISA', val:String(rows.length),                              cr:false},
-      {lab:'RAZLIKE PRECNIK',val:String(diffPrec),                                cr:diffPrec>0},
-      {lab:'RAZLIKE DUZINA', val:String(diffDuz),                                 cr:diffDuz>0},
+      {lab:'RAZLIKE PREČNIK',val:String(diffPrec),                                cr:diffPrec>0},
+      {lab:'RAZLIKE DUŽINA', val:String(diffDuz),                                 cr:diffDuz>0},
       {lab:'RAZLIKE KLASA',  val:String(diffKlas),                                cr:diffKlas>0},
-      {lab:'ZAP. KONTR. m3', val:totalVK.toFixed(2),                              cr:false},
-      {lab:'ZAP. REDN. m3',  val:totalVR.toFixed(2),                              cr:false},
-      {lab:'DELTA ZAP. m3',  val:(dV0>=0?'+':'')+dV0.toFixed(2),                 cr:Math.abs(dV0)>0.001},
+      {lab:'ZAP. KONTR. m³', val:totalVK.toFixed(2),                              cr:false},
+      {lab:'ZAP. REDN. m³',  val:totalVR.toFixed(2),                              cr:false},
+      {lab:'DELTA ZAP. m³',  val:(dV0>=0?'+':'')+dV0.toFixed(2),                 cr:Math.abs(dV0)>0.001},
     ];
     const spw = CW / statPolja.length;
     statPolja.forEach(({lab,val,cr}, i) => {
       const sx = mg + i*spw + spw/2;
       if (i>0) { doc.setDrawColor(210,215,210); doc.setLineWidth(0.2); doc.line(mg+i*spw, y+1.5, mg+i*spw, y+10.5); }
-      doc.setFontSize(5.5); doc.setFont('helvetica','bold'); doc.setTextColor(...G5);
+      doc.setFontSize(5.5); doc.setFont('DejaVuSans','bold'); doc.setTextColor(...G5);
       doc.text(lab, sx, y+5, {align:'center'});
-      doc.setFontSize(10); doc.setFont('helvetica','bold');
+      doc.setFontSize(10); doc.setFont('DejaVuSans','bold');
       if (cr) { doc.setTextColor(...RED); }
       else if (i===0) { doc.setTextColor(...GD); }
       else if (i>=4)  { doc.setTextColor(...GM); }
@@ -2800,16 +2801,16 @@ async function exportPDF() {
     const COLS = [
       {h:'#',          w:6,  al:'center', grp:''},
       {h:'Vrsta',      w:20, al:'left',   grp:''},
-      {h:'Plocica',    w:13, al:'center', grp:''},
-      {h:'K.Precnik\ncm', w:13, al:'center', grp:'k'},
-      {h:'K.Duzina\nm',   w:12, al:'center', grp:'k'},
+      {h:'Pločica',    w:13, al:'center', grp:''},
+      {h:'K.Prečnik\ncm', w:13, al:'center', grp:'k'},
+      {h:'K.Dužina\nm',   w:12, al:'center', grp:'k'},
       {h:'K.Sort.',    w:21, al:'center', grp:'k'},
-      {h:'R.Precnik\ncm', w:13, al:'center', grp:'r'},
-      {h:'R.Duzina\nm',   w:12, al:'center', grp:'r'},
+      {h:'R.Prečnik\ncm', w:13, al:'center', grp:'r'},
+      {h:'R.Dužina\nm',   w:12, al:'center', grp:'r'},
       {h:'R.Sort.',    w:21, al:'center', grp:'r'},
-      {h:'D.Precnik',  w:12, al:'center', grp:'d'},
-      {h:'D.Duzina',   w:12, al:'center', grp:'d'},
-      {h:'D.Zap.\nm3', w:14, al:'center', grp:'d'},
+      {h:'D.Prečnik',  w:12, al:'center', grp:'d'},
+      {h:'D.Dužina',   w:12, al:'center', grp:'d'},
+      {h:'D.Zap.\nm³', w:14, al:'center', grp:'d'},
       {h:'D.Klasa',    w:17, al:'center', grp:'d'},
       {h:'F',          w:5,  al:'center', grp:''},
     ];
@@ -2836,8 +2837,8 @@ async function exportPDF() {
     function crtajHeader(y) {
       // Grupni red
       doc.setFillColor(28,62,46); doc.rect(mg,y,CW,GH,'F');
-      doc.setFontSize(5.8); doc.setFont('helvetica','bold'); doc.setTextColor(150,210,175);
-      doc.text(jeOtprema ? 'UTVRDJENO KONTROLOM' : 'KONTROLNI PREMJER', kX+kW/2, y+3,   {align:'center'});
+      doc.setFontSize(5.8); doc.setFont('DejaVuSans','bold'); doc.setTextColor(150,210,175);
+      doc.text(jeOtprema ? 'UTVRĐENO KONTROLOM' : 'KONTROLNI PREMJER', kX+kW/2, y+3,   {align:'center'});
       doc.text(jeOtprema ? 'PREMA OTPREMNICI'    : 'REDOVNI PREMJER',   rX+rW/2, y+3,   {align:'center'});
       doc.text('RAZLIKE',           dX+dW/2, y+3,   {align:'center'});
       // Vertikalni separatori
@@ -2853,7 +2854,7 @@ async function exportPDF() {
         const cw=col.w*sc;
         const lines=col.h.split('\n');
         const by = lines.length>1 ? y+4 : y+6;
-        doc.setFontSize(5.8); doc.setFont('helvetica','bold'); doc.setTextColor(255,255,255);
+        doc.setFontSize(5.8); doc.setFont('DejaVuSans','bold'); doc.setTextColor(255,255,255);
         lines.forEach((ln,li) => {
           const tx = col.al==='left' ? cx+1.5 : cx+cw/2;
           doc.text(ln, tx, by+li*3.5, {align:col.al==='left'?'left':'center'});
@@ -2908,7 +2909,7 @@ async function exportPDF() {
       let cx=mg;
       COLS.forEach((col, ci) => {
         const cw=col.w*sc;
-        doc.setFontSize(6.2); doc.setFont('helvetica','normal');
+        doc.setFontSize(6.2); doc.setFont('DejaVuSans','normal');
         // Boja teksta
         if (ci===9) {
           if (dPrec!==null&&Math.abs(dPrec)>0.001) { doc.setTextColor(dPrec>0?192:21, dPrec>0?57:101, dPrec>0?43:192); }
@@ -2917,13 +2918,13 @@ async function exportPDF() {
           if (dDuz!==null&&Math.abs(dDuz)>0.001) { doc.setTextColor(dDuz>0?192:21, dDuz>0?57:101, dDuz>0?43:192); }
           else { doc.setTextColor(190,190,190); }
         } else if (ci===11) {
-          if (dVrow!==null&&Math.abs(dVrow)>0.001) { doc.setFont('helvetica','bold'); doc.setTextColor(dVrow>0?192:21, dVrow>0?57:101, dVrow>0?43:192); }
+          if (dVrow!==null&&Math.abs(dVrow)>0.001) { doc.setFont('DejaVuSans','bold'); doc.setTextColor(dVrow>0?192:21, dVrow>0?57:101, dVrow>0?43:192); }
           else { doc.setTextColor(190,190,190); }
         } else if (ci===12) {
-          if (dSort) { doc.setFont('helvetica','bold'); doc.setTextColor(...RED); }
+          if (dSort) { doc.setFont('DejaVuSans','bold'); doc.setTextColor(...RED); }
           else { doc.setTextColor(190,190,190); }
         } else if (ci===13&&r.photos&&r.photos.length>0) {
-          doc.setFont('helvetica','bold'); doc.setTextColor(...BLU);
+          doc.setFont('DejaVuSans','bold'); doc.setTextColor(...BLU);
         } else {
           doc.setTextColor(25,25,25);
         }
@@ -2940,8 +2941,8 @@ async function exportPDF() {
     // Napomena o Huberovoj formuli
     y+=3;
     if (y<H-12) {
-      doc.setFontSize(6.2); doc.setFont('helvetica','italic'); doc.setTextColor(...G5);
-      doc.text('* Zapremina racunata prema prostoj Huberovoj formuli:  V = (pi/4) x d2 x L   (d = precnik na sredini trupca u m,  L = duzina trupca u m)', mg, y);
+      doc.setFontSize(6.2); doc.setFont('DejaVuSans','italic'); doc.setTextColor(...G5);
+      doc.text('* Zapremina računata prema prostoj Huberovoj formuli:  V = (pi/4) × d² × L   (d = prečnik na sredini trupca u m,  L = dužina trupca u m)', mg, y);
     }
 
     // ── FOTOGRAFIJE ──────────────────────────────────────────────────
@@ -2949,9 +2950,9 @@ async function exportPDF() {
     if (photoRows.length > 0) {
       doc.addPage();
       doc.setFillColor(...GD); doc.rect(0,0,W,14,'F');
-      doc.setFontSize(11); doc.setFont('helvetica','bold'); doc.setTextColor(255,255,255);
+      doc.setFontSize(11); doc.setFont('DejaVuSans','bold'); doc.setTextColor(255,255,255);
       doc.text('FOTOGRAFIJE SORTIMENATA', mg, 9.5);
-      doc.setFontSize(7.5); doc.setFont('helvetica','normal'); doc.setTextColor(180,220,190);
+      doc.setFontSize(7.5); doc.setFont('DejaVuSans','normal'); doc.setTextColor(180,220,190);
       doc.text((meta.odjel||'-')+'  |  '+(meta.datum||'-')+'  |  '+(meta.kontrolor||'-'), W-mg, 9.5, {align:'right'});
       y=18;
 
@@ -2960,11 +2961,11 @@ async function exportPDF() {
         if (y+10>H-13) { doc.addPage(); y=6; }
 
         doc.setFillColor(...GP); doc.rect(mg,y,CW,8,'F');
-        doc.setFontSize(8); doc.setFont('helvetica','bold'); doc.setTextColor(...GD);
+        doc.setFontSize(8); doc.setFont('DejaVuSans','bold'); doc.setTextColor(...GD);
         const fCaption = 'Sortiment #'+(rIdx+1)+'  -  '+(r.vrsta||'?')+
-          '  |  Plocica: '+(r.ploc||'-')+
-          '  |  Precnik: '+(r.kPrec||'-')+' cm'+
-          '  |  Duzina: '+(r.kDuz?parseFloat(r.kDuz).toFixed(2)+' m':'-');
+          '  |  Pločica: '+(r.ploc||'-')+
+          '  |  Prečnik: '+(r.kPrec||'-')+' cm'+
+          '  |  Dužina: '+(r.kDuz?parseFloat(r.kDuz).toFixed(2)+' m':'-');
         doc.text(fCaption, mg+3, y+5.5);
         y+=10;
 
@@ -2976,7 +2977,7 @@ async function exportPDF() {
           try {
             doc.addImage(r.photos[pi].data,imgFormat(r.photos[pi].data),px,y,PW,PH,undefined,'MEDIUM');
             doc.setDrawColor(...GM); doc.setLineWidth(0.3); doc.rect(px,y,PW,PH);
-            doc.setFontSize(5.5); doc.setTextColor(100,100,100); doc.setFont('helvetica','normal');
+            doc.setFontSize(5.5); doc.setTextColor(100,100,100); doc.setFont('DejaVuSans','normal');
             doc.text(r.photos[pi].name.substring(0,28), px, y+PH+3.5);
           } catch(e) {
             console.error('addImage failed za '+r.photos[pi].name, e);
@@ -2994,22 +2995,22 @@ async function exportPDF() {
       doc.setPage(i);
       doc.setFillColor(...G1); doc.rect(0,H-9,W,9,'F');
       doc.setDrawColor(195,208,200); doc.setLineWidth(0.2); doc.line(mg,H-9,W-mg,H-9);
-      doc.setFontSize(6.2); doc.setFont('helvetica','normal'); doc.setTextColor(120,130,125);
-      const fTxt = 'SPD Unsko-sanske sume  |  '+(jeOtprema?'Kontrola otpreme':'Kontrola sjece')+'  |  Odjel: '+(meta.odjel||'-')+
+      doc.setFontSize(6.2); doc.setFont('DejaVuSans','normal'); doc.setTextColor(120,130,125);
+      const fTxt = 'ŠPD Unsko-sanske šume  |  '+(jeOtprema?'Kontrola otpreme':'Kontrola sječe')+'  |  Odjel: '+(meta.odjel||'-')+
         '  |  Datum: '+(meta.datum||'-')+
         '  |  Kontrolant: '+(meta.kontrolor||'-')+
-        '  |  '+(jeOtprema?'Kupac':'Primac')+': '+(meta.primka||'-')+
+        '  |  '+(jeOtprema?'Kupac':'Primač')+': '+(meta.primka||'-')+
         (jeOtprema ? '  |  Otpremnica: '+(meta.brojOtpremnice||'-') : '');
       doc.text(fTxt, mg, H-3.5);
-      doc.setFont('helvetica','bold'); doc.setTextColor(...GD);
+      doc.setFont('DejaVuSans','bold'); doc.setTextColor(...GD);
       doc.text(i+' / '+pCnt, W-mg, H-3.5, {align:'right'});
     }
 
     doc.save((jeOtprema?'kontrola_otpreme_':'kontrola_sjece_')+(meta.datum||'izvjestaj')+'.pdf');
-    showToast(skippedPhotos>0 ? `PDF sacuvan (${skippedPhotos} foto nije ucitano)` : 'PDF sacuvan');
+    showToast(skippedPhotos>0 ? `PDF sačuvan (${skippedPhotos} foto nije učitano)` : 'PDF sačuvan');
 
   } catch(err) {
-    console.error(err); alert('Greska pri generiranju PDF-a: '+err.message);
+    console.error(err); alert('Greška pri generiranju PDF-a: '+err.message);
   } finally {
     document.getElementById('pdf-overlay').classList.remove('open');
   }
@@ -3020,9 +3021,9 @@ async function exportPDF() {
 // ══════════════════════════════════════════
 async function exportPDFDetaljno() {
   if (rows.length === 0) { showToast('Nema zapisa za izvoz'); return; }
-  if (!window.jspdf) {
+  if (!window.jspdf || !window.KP_FONTS) {
     try {
-      await loadScript('./vendor/jspdf.umd.min.js');
+      await ucitajResurseZaPDF();
     } catch(e) {
       alert('PDF biblioteka nije dostupna na ovom uređaju. Otvori aplikaciju jednom dok si online da se sve preuzme za offline rad.');
       return;
@@ -3038,6 +3039,7 @@ async function exportPDFDetaljno() {
     const { jsPDF } = window.jspdf;
     // A4 uspravno – jedan komad ispod drugog, s prostorom za velike slike
     const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    registrujFontove(doc);
     const meta = getMeta();
     const W = 210, H = 297, mg = 12;
     const CW = W - mg * 2;
@@ -3047,28 +3049,28 @@ async function exportPDFDetaljno() {
     const G1=[242,242,247], G5=[99,99,102], RED=[192,57,43], BLU=[21,101,192];
 
     const jeOtprema = activeTip === 'otprema';
-    const labK = jeOtprema ? 'UTVRDJENO KONTROLOM' : 'KONTROLNI PREMJER';
+    const labK = jeOtprema ? 'UTVRĐENO KONTROLOM' : 'KONTROLNI PREMJER';
     const labR = jeOtprema ? 'PREMA OTPREMNICI'    : 'REDOVNI PREMJER';
     doc.setProperties({
-      title: 'Detaljan izvjestaj - ' + (jeOtprema ? 'Kontrola otpreme' : 'Kontrola sjece') + (meta.datum ? ' - ' + fmtDatum(meta.datum) : ''),
-      subject: jeOtprema ? 'Kontrola otpreme sumskih sortimenata' : 'Kontrola sjece sumskih drvnih sortimenata',
-      author: meta.kontrolor || 'SPD Unsko-sanske sume',
+      title: 'Detaljan izvještaj - ' + (jeOtprema ? 'Kontrola otpreme' : 'Kontrola sječe') + (meta.datum ? ' - ' + fmtDatum(meta.datum) : ''),
+      subject: jeOtprema ? 'Kontrola otpreme šumskih sortimenata' : 'Kontrola sječe šumskih drvnih sortimenata',
+      author: meta.kontrolor || 'ŠPD Unsko-sanske šume',
       creator: 'Kontrola primke',
     });
 
     // ── NASLOVNA TRAKA ──────────────────────────────────────────────
     doc.setFillColor(...GD); doc.rect(0,0,W,17,'F');
-    doc.setFontSize(13); doc.setFont('helvetica','bold'); doc.setTextColor(255,255,255);
-    doc.text('SPD UNSKO SANSKE SUME', mg, 8);
-    doc.setFontSize(7.5); doc.setFont('helvetica','normal'); doc.setTextColor(160,210,180);
-    doc.text('DETALJAN IZVJESTAJ SA FOTOGRAFIJAMA  ·  ' + (jeOtprema?'KONTROLA OTPREME':'KONTROLA SJECE'), mg, 14);
+    doc.setFontSize(13); doc.setFont('DejaVuSans','bold'); doc.setTextColor(255,255,255);
+    doc.text('ŠPD UNSKO SANSKE ŠUME', mg, 8);
+    doc.setFontSize(7.5); doc.setFont('DejaVuSans','normal'); doc.setTextColor(160,210,180);
+    doc.text('DETALJAN IZVJEŠTAJ SA FOTOGRAFIJAMA  ·  ' + (jeOtprema?'KONTROLA OTPREME':'KONTROLA SJEČE'), mg, 14);
 
     // ── META PODACI ─────────────────────────────────────────────────
     let y = 17;
     doc.setFillColor(...GM); doc.rect(0,y,W,14,'F');
     const metaPolja = [
       ['KONTROLANT', meta.kontrolor||'nije uneseno'],
-      [jeOtprema?'KUPAC':'PRIMAC', meta.primka||'nije uneseno'],
+      [jeOtprema?'KUPAC':'PRIMAČ', meta.primka||'nije uneseno'],
       ['ODJEL', meta.odjel||'nije uneseno'],
       ['DATUM', meta.datum||'nije uneseno'],
     ];
@@ -3076,9 +3078,9 @@ async function exportPDFDetaljno() {
     const mcw = CW / metaPolja.length;
     metaPolja.forEach(([lab,val],i) => {
       const mx = mg + i*mcw;
-      doc.setFontSize(5.5); doc.setFont('helvetica','bold'); doc.setTextColor(160,210,180);
+      doc.setFontSize(5.5); doc.setFont('DejaVuSans','bold'); doc.setTextColor(160,210,180);
       doc.text(lab, mx, y+5.5);
-      doc.setFontSize(7.5); doc.setFont('helvetica','bold'); doc.setTextColor(255,255,255);
+      doc.setFontSize(7.5); doc.setFont('DejaVuSans','bold'); doc.setTextColor(255,255,255);
       doc.text(String(val).substring(0,18), mx, y+11.5);
     });
     y += 14;
@@ -3087,7 +3089,7 @@ async function exportPDFDetaljno() {
     const brojSaFoto = rows.filter(r=>r.photos&&r.photos.length>0).length;
     const brojSaRazlikom = rows.filter(rowHasDiff).length;
     doc.setFillColor(...G1); doc.rect(0,y,W,9,'F');
-    doc.setFontSize(7.5); doc.setFont('helvetica','bold');
+    doc.setFontSize(7.5); doc.setFont('DejaVuSans','bold');
     doc.setTextColor(...GD);
     const sazetakTxt = rows.length+' zapisa  ·  '+brojSaFoto+' sa fotografijama  ·  '+
       (brojSaRazlikom>0 ? brojSaRazlikom+' sa razlikom' : 'bez razlika');
@@ -3103,17 +3105,16 @@ async function exportPDFDetaljno() {
       const vol  = calcVRow(r, tip);
       const slozajni = isOgrCijepani(sort);
       let yy = y;
-      doc.setFontSize(6.3); doc.setFont('helvetica','bold'); doc.setTextColor(...boja);
+      doc.setFontSize(6.3); doc.setFont('DejaVuSans','bold'); doc.setTextColor(...boja);
       doc.text(tip==='k'?labK:labR, x, yy); yy += 5;
-      doc.setFontSize(7.5); doc.setFont('helvetica','normal'); doc.setTextColor(35,35,35);
-      // jsPDF-ov osnovni font (WinAnsi) nema č/ć/đ/š/ž – tekst mora biti ASCII
+      doc.setFontSize(7.5); doc.setFont('DejaVuSans','normal'); doc.setTextColor(35,35,35);
       const glavniTxt = slozajni
-        ? 'Dim. slozaja: '+(dim||'—')+'   Duzina: '+(duz?parseFloat(duz).toFixed(2)+' m':'—')
-        : 'Precnik: '+(prec||'—')+' cm   Duzina: '+(duz?parseFloat(duz).toFixed(2)+' m':'—');
+        ? 'Dim. složaja: '+(dim||'—')+'   Dužina: '+(duz?parseFloat(duz).toFixed(2)+' m':'—')
+        : 'Prečnik: '+(prec||'—')+' cm   Dužina: '+(duz?parseFloat(duz).toFixed(2)+' m':'—');
       doc.text(glavniTxt, x, yy); yy += 5;
       doc.text('Sortiment/Klasa: '+(sort||'—'), x, yy); yy += 5.5;
-      doc.setFont('helvetica','bold'); doc.setTextColor(...boja);
-      doc.text('Zapremina: '+(vol!==null?vol.toFixed(2)+' m³':'—')+(slozajni?' (slozajni)':''), x, yy);
+      doc.setFont('DejaVuSans','bold'); doc.setTextColor(...boja);
+      doc.text('Zapremina: '+(vol!==null?vol.toFixed(2)+' m³':'—')+(slozajni?' (složajni)':''), x, yy);
       return yy;
     }
 
@@ -3134,9 +3135,9 @@ async function exportPDFDetaljno() {
       // Zaglavlje stavke
       doc.setFillColor(...(hd ? [253,235,233] : GP));
       doc.rect(mg, y, CW, 9, 'F');
-      doc.setFontSize(9); doc.setFont('helvetica','bold'); doc.setTextColor(...GD);
-      doc.text('#'+(idx+1)+'  '+(r.vrsta||'Vrsta nije odabrana')+(r.ploc?'   ·  Plocica: '+r.ploc:''), mg+3, y+6);
-      doc.setFontSize(7); doc.setFont('helvetica','bold');
+      doc.setFontSize(9); doc.setFont('DejaVuSans','bold'); doc.setTextColor(...GD);
+      doc.text('#'+(idx+1)+'  '+(r.vrsta||'Vrsta nije odabrana')+(r.ploc?'   ·  Pločica: '+r.ploc:''), mg+3, y+6);
+      doc.setFontSize(7); doc.setFont('DejaVuSans','bold');
       doc.setTextColor(...(hd ? RED : GM));
       doc.text(hd ? 'RAZLIKA' : 'BEZ RAZLIKE', W-mg-3, y+6, {align:'right'});
       y += 9 + 3;
@@ -3159,20 +3160,20 @@ async function exportPDFDetaljno() {
         doc.setFillColor(255,248,247); doc.rect(mg,y,CW,8,'F');
         doc.setDrawColor(...RED); doc.setLineWidth(0.3); doc.line(mg,y,mg,y+8);
         const stavkeR = [
-          'Precnik: '+formatDiff(dPrec),
-          'Duzina: '+formatDiff(dDuz),
+          'Prečnik: '+formatDiff(dPrec),
+          'Dužina: '+formatDiff(dDuz),
           'Zapremina: '+(dV!==null?(dV>=0?'+':'')+dV.toFixed(2)+' m³':'—'),
         ];
         if (dSort) stavkeR.push('Klasa: '+r.kSort.substring(0,10)+' -> '+r.rSort.substring(0,10));
-        if (dSloz) stavkeR.push('Slozaj: '+(r.kSlozDim||'—')+' -> '+(r.rSlozDim||'—'));
-        doc.setFontSize(6.5); doc.setFont('helvetica','bold'); doc.setTextColor(...RED);
+        if (dSloz) stavkeR.push('Složaj: '+(r.kSlozDim||'—')+' -> '+(r.rSlozDim||'—'));
+        doc.setFontSize(6.5); doc.setFont('DejaVuSans','bold'); doc.setTextColor(...RED);
         doc.text('RAZLIKE:  ' + stavkeR.join('     '), mg+4, y+5);
         y += 8 + 3;
       }
 
       // Napomena
       if (r.nap) {
-        doc.setFontSize(6.8); doc.setFont('helvetica','italic'); doc.setTextColor(...G5);
+        doc.setFontSize(6.8); doc.setFont('DejaVuSans','italic'); doc.setTextColor(...G5);
         doc.text('Napomena: '+String(r.nap).substring(0,120), mg, y+3.5);
         y += 6;
       }
@@ -3192,13 +3193,13 @@ async function exportPDFDetaljno() {
             skippedPhotos++;
             doc.setDrawColor(...RED); doc.setLineWidth(0.3); doc.rect(px,y,PW,PH);
             doc.setFontSize(6.5); doc.setTextColor(...RED);
-            doc.text('Slika nije ucitana', px+PW/2, y+PH/2, {align:'center'});
+            doc.text('Slika nije učitana', px+PW/2, y+PH/2, {align:'center'});
           }
           px += PW+PGAP;
         }
         y += PH + 8;
       } else {
-        doc.setFontSize(7); doc.setFont('helvetica','italic'); doc.setTextColor(...G5);
+        doc.setFontSize(7); doc.setFont('DejaVuSans','italic'); doc.setTextColor(...G5);
         doc.text('Nema fotografija za ovaj zapis.', mg, y+3);
         y += 8;
       }
@@ -3217,11 +3218,11 @@ async function exportPDFDetaljno() {
       doc.setPage(i);
       doc.setFillColor(...G1); doc.rect(0,H-9,W,9,'F');
       doc.setDrawColor(195,208,200); doc.setLineWidth(0.2); doc.line(mg,H-9,W-mg,H-9);
-      doc.setFontSize(5.8); doc.setFont('helvetica','normal'); doc.setTextColor(120,130,125);
-      const fTxt = 'SPD Unsko-sanske sume  |  Detaljan izvjestaj  |  Odjel: '+(meta.odjel||'-')+
+      doc.setFontSize(5.8); doc.setFont('DejaVuSans','normal'); doc.setTextColor(120,130,125);
+      const fTxt = 'ŠPD Unsko-sanske šume  |  Detaljan izvještaj  |  Odjel: '+(meta.odjel||'-')+
         '  |  Datum: '+(meta.datum||'-')+'  |  Kontrolant: '+(meta.kontrolor||'-');
       doc.text(fTxt, mg, H-3.5);
-      doc.setFont('helvetica','bold'); doc.setTextColor(...GD);
+      doc.setFont('DejaVuSans','bold'); doc.setTextColor(...GD);
       doc.text(i+' / '+pCnt, W-mg, H-3.5, {align:'right'});
     }
 
@@ -3242,9 +3243,9 @@ async function exportPDFDetaljno() {
 async function exportObrazac() {
   if (activeTip === 'otprema') { showToast('Zvanični obrazac je dostupan samo za Kontrolu sječe'); return; }
   if (rows.length === 0) { showToast('Nema zapisa za izvoz'); return; }
-  if (!window.jspdf) {
+  if (!window.jspdf || !window.KP_FONTS) {
     try {
-      await loadScript('./vendor/jspdf.umd.min.js');
+      await ucitajResurseZaPDF();
     } catch(e) {
       alert('PDF biblioteka nije dostupna na ovom uređaju. Otvori aplikaciju jednom dok si online da se sve preuzme za offline rad.');
       return;
@@ -3257,11 +3258,12 @@ async function exportObrazac() {
   try {
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+    registrujFontove(doc);
     const meta = getMeta();
     doc.setProperties({
-      title: 'Pregled izvrsene kontrole primke' + (meta.datum ? ' - ' + fmtDatum(meta.datum) : ''),
-      subject: 'Kontrola sjece sumskih drvnih sortimenata',
-      author: meta.kontrolor || 'SPD Unsko-sanske sume',
+      title: 'Pregled izvršene kontrole primke' + (meta.datum ? ' - ' + fmtDatum(meta.datum) : ''),
+      subject: 'Kontrola sječe šumskih drvnih sortimenata',
+      author: meta.kontrolor || 'ŠPD Unsko-sanske šume',
       creator: 'Kontrola primke',
     });
     const W = 297, H = 210, mg = 8;
@@ -3279,7 +3281,7 @@ async function exportObrazac() {
       }
     }
     function naslovSek(x, y, maxW, text) {
-      doc.setFontSize(7.2); doc.setFont('helvetica','bold'); doc.setTextColor(...BLACK);
+      doc.setFontSize(7.2); doc.setFont('DejaVuSans','bold'); doc.setTextColor(...BLACK);
       const lines = doc.splitTextToSize(text, maxW);
       lines.forEach((ln,i) => doc.text(ln, x, y+i*2.9));
       const ny = y + lines.length*2.9;
@@ -3290,7 +3292,7 @@ async function exportObrazac() {
     function stavka(x, y, maxW, label, checked, boxSize, fontSize, lineH) {
       boxSize = boxSize || 2.9; fontSize = fontSize || 6.6; lineH = lineH || 2.7;
       checkbox(x, y-2.1, boxSize, checked);
-      doc.setFontSize(fontSize); doc.setFont('helvetica','normal'); doc.setTextColor(...BLACK);
+      doc.setFontSize(fontSize); doc.setFont('DejaVuSans','normal'); doc.setTextColor(...BLACK);
       const lines = doc.splitTextToSize(label, maxW-boxSize-2);
       lines.forEach((ln,i) => doc.text(ln, x+boxSize+2, y+i*lineH));
       return y + lines.length*lineH + 1.0;
@@ -3308,17 +3310,17 @@ async function exportObrazac() {
     const xT = mg, wT = CW;
     const COLS = [
       {h:'Vrsta\ndrveta',   w:18, grp:''},
-      {h:'Broj\nplocice',   w:15, grp:''},
+      {h:'Broj\npločice',   w:15, grp:''},
       {h:'Sort./\nKlasa',   w:20, grp:'r'},
-      {h:'Duzina\n(m)',     w:13, grp:'r'},
-      {h:'Precnik\n(cm)',   w:13, grp:'r'},
-      {h:'Dim.\nslozaja',   w:16, grp:'r'},
-      {h:'V\n(m3)',         w:12, grp:'r'},
+      {h:'Dužina\n(m)',     w:13, grp:'r'},
+      {h:'Prečnik\n(cm)',   w:13, grp:'r'},
+      {h:'Dim.\nsložaja',   w:16, grp:'r'},
+      {h:'V\n(m³)',         w:12, grp:'r'},
       {h:'Sort./\nKlasa',   w:20, grp:'k'},
-      {h:'Duzina\n(m)',     w:13, grp:'k'},
-      {h:'Precnik\n(cm)',   w:13, grp:'k'},
-      {h:'Dim.\nslozaja',   w:16, grp:'k'},
-      {h:'V\n(m3)',         w:12, grp:'k'},
+      {h:'Dužina\n(m)',     w:13, grp:'k'},
+      {h:'Prečnik\n(cm)',   w:13, grp:'k'},
+      {h:'Dim.\nsložaja',   w:16, grp:'k'},
+      {h:'V\n(m³)',         w:12, grp:'k'},
       {h:'Primjedba',       w:26, grp:''},
     ];
     const tW = COLS.reduce((a,c)=>a+c.w,0);
@@ -3337,7 +3339,7 @@ async function exportObrazac() {
 
     function crtajTabHeader(ty) {
       doc.setFillColor(230,230,230); doc.rect(xT,ty,wT,GH,'F');
-      doc.setFontSize(6.2); doc.setFont('helvetica','bold'); doc.setTextColor(...BLACK);
+      doc.setFontSize(6.2); doc.setFont('DejaVuSans','bold'); doc.setTextColor(...BLACK);
       doc.text('PREUZETI PODACI IZ KNJIGE PREMJERBE', rX+rW/2, ty+2.6, {align:'center'});
       doc.text('PODACI KONTROLNOG PREMJERA', kX+kW/2, ty+2.6, {align:'center'});
       doc.setDrawColor(130,130,130); doc.setLineWidth(0.3);
@@ -3348,7 +3350,7 @@ async function exportObrazac() {
       COLS.forEach(col => {
         const cw = col.w*sc;
         const lines = col.h.split('\n');
-        doc.setFontSize(6); doc.setFont('helvetica','bold'); doc.setTextColor(...BLACK);
+        doc.setFontSize(6); doc.setFont('DejaVuSans','bold'); doc.setTextColor(...BLACK);
         lines.forEach((ln,li) => doc.text(ln, cx+cw/2, ty+2.9+li*2.8, {align:'center'}));
         doc.setDrawColor(190,190,190); doc.setLineWidth(0.15);
         doc.line(cx,ty,cx,ty+CH);
@@ -3362,56 +3364,56 @@ async function exportObrazac() {
     function primjedba(r) {
       const parts = [];
       const dp = calcDiff(r.kPrec, r.rPrec), dd = calcDiff(r.kDuz, r.rDuz);
-      if (dp!==null && Math.abs(dp)>0.001) parts.push('precnik '+(dp>0?'+':'')+dp.toFixed(0)+'cm');
-      if (dd!==null && Math.abs(dd)>0.001) parts.push('duzina '+(dd>0?'+':'')+dd.toFixed(2)+'m');
+      if (dp!==null && Math.abs(dp)>0.001) parts.push('prečnik '+(dp>0?'+':'')+dp.toFixed(0)+'cm');
+      if (dd!==null && Math.abs(dd)>0.001) parts.push('dužina '+(dd>0?'+':'')+dd.toFixed(2)+'m');
       if (r.kSort && r.rSort && r.kSort !== r.rSort) parts.push('klasa razl.');
-      if (slozDimRazlika(r)) parts.push('slozaj razl.');
+      if (slozDimRazlika(r)) parts.push('složaj razl.');
       return parts.join(', ');
     }
 
     const SEKCIJE = [
-      { naslov: 'I - KVALITET KROJENJA SDS-a', polje: 'krojenje', grp: 'krojenjeStavke',
-        da: 'Primac se prilikom krojenja pridrzava odredaba standarda',
-        ne: 'Primac se prilikom krojenja ne pridrzava odredaba standarda:',
+      { naslov: 'I - KVALITET KROJENJA ŠDS-a', polje: 'krojenje', grp: 'krojenjeStavke',
+        da: 'Primač se prilikom krojenja pridržava odredaba standarda',
+        ne: 'Primač se prilikom krojenja ne pridržava odredaba standarda:',
         stavke: [
-          ['tanji', 'Krojenje vrsi od tanjeg ka debljem kraju vretena stabla'],
-          ['greske', 'Ne uocava/ne uvazava greske poprecnog presjeka'],
-          ['odstupanje', 'Duzina/precnik/netiva prostornog drveta odstupaju od Standarda'],
-          ['otpad', 'Mala iskoristenost - veliki % otpada'],
+          ['tanji', 'Krojenje vrši od tanjeg ka debljem kraju vretena stabla'],
+          ['greske', 'Ne uočava/ne uvažava greške poprečnog presjeka'],
+          ['odstupanje', 'Dužina/prečnik/netiva prostornog drveta odstupaju od Standarda'],
+          ['otpad', 'Mala iskorištenost - veliki % otpada'],
         ] },
-      { naslov: 'II - USPOSTAVA SUMSKOG REDA', polje: 'red', grp: 'redStavke',
-        da: 'Sumski red uspostavljen u skladu s Pravilnikom',
-        ne: 'Sumski red nije uspostavljen u skladu s Pravilnikom:',
+      { naslov: 'II - USPOSTAVA ŠUMSKOG REDA', polje: 'red', grp: 'redStavke',
+        da: 'Šumski red uspostavljen u skladu s Pravilnikom',
+        ne: 'Šumski red nije uspostavljen u skladu s Pravilnikom:',
         stavke: [
-          ['grane', 'Grane liscara nisu sasjecene na 1 m i razbacane po sjecini'],
-          ['panjevi', 'Nisu okorani panjevi posjecenih stabala cetinara'],
-          ['ustave', 'Nisu propisno obiljezene ustave'],
-          ['gromade', 'Gromade cetinara nisu propisno slozene'],
-          ['slaganje', 'Slaganje prostornog drveta uz ziva stabla'],
+          ['grane', 'Grane lišćara nisu sasječene na 1 m i razbacane po sječini'],
+          ['panjevi', 'Nisu okorani panjevi posječenih stabala četinara'],
+          ['ustave', 'Nisu propisno obilježene ustave'],
+          ['gromade', 'Gromade četinara nisu propisno složene'],
+          ['slaganje', 'Slaganje prostornog drveta uz živa stabla'],
         ] },
-      { naslov: 'III - KORISTENJE HTZ I PPZ ZASTITE', polje: 'htz', grp: 'htzStavke',
-        da: 'Pridrzava se HTZ i PPZ odredaba',
-        ne: 'Ne pridrzava se HTZ i PPZ odredaba:',
+      { naslov: 'III - KORIŠTENJE HTZ I PPZ ZAŠTITE', polje: 'htz', grp: 'htzStavke',
+        da: 'Pridržava se HTZ i PPZ odredaba',
+        ne: 'Ne pridržava se HTZ i PPZ odredaba:',
         stavke: [
-          ['sljemovi', 'Ne koriste se sljemovi i rukavice'],
-          ['odjelo', 'Ne koristi se zastitno odjelo'],
+          ['sljemovi', 'Ne koriste se šljemovi i rukavice'],
+          ['odjelo', 'Ne koristi se zaštitno odjelo'],
           ['ulja', 'Ne koristi se biorazgradiva ulja'],
-          ['pomoc', 'Ne posjeduje licnu prvu pomoc'],
-          ['vatra', 'Nedozvoljeno lozenje vatre'],
+          ['pomoc', 'Ne posjeduje ličnu prvu pomoć'],
+          ['vatra', 'Nedozvoljeno loženje vatre'],
         ] },
     ];
 
     // ── CRTANJE JEDNOG LISTA (naslov + zaglavlje + tabela + sekcije I-IV) ──
     function crtajList(grupaRows, brIzv, ukIzv) {
       let y = mg;
-      doc.setFontSize(6.6); doc.setFont('helvetica','normal'); doc.setTextColor(...GREY);
-      doc.text('SPD Unsko-sanske sume', W-mg, y, {align:'right'});
+      doc.setFontSize(6.6); doc.setFont('DejaVuSans','normal'); doc.setTextColor(...GREY);
+      doc.text('ŠPD Unsko-sanske šume', W-mg, y, {align:'right'});
       if (ukIzv > 1) doc.text('List '+brIzv+' / '+ukIzv, W-mg, y+3.4, {align:'right'});
-      doc.setFontSize(11.5); doc.setFont('helvetica','bold'); doc.setTextColor(...BLACK);
+      doc.setFontSize(11.5); doc.setFont('DejaVuSans','bold'); doc.setTextColor(...BLACK);
       doc.text('PREGLED', W/2, y+4, {align:'center'});
       doc.setFontSize(9.5);
-      doc.text('IZVRSENE KONTROLE PRIMKE SUMSKIH DRVNIH SORTIMENATA', W/2, y+9, {align:'center'});
-      doc.setFontSize(8.5); doc.setFont('helvetica','normal');
+      doc.text('IZVRŠENE KONTROLE PRIMKE ŠUMSKIH DRVNIH SORTIMENATA', W/2, y+9, {align:'center'});
+      doc.setFontSize(8.5); doc.setFont('DejaVuSans','normal');
       doc.text('ZA DAN/MJESEC ' + (fmtDatum(meta.datum) || '____') + ' GODINE', W/2, y+13.5, {align:'center'});
       y += 17;
       doc.setDrawColor(140,140,140); doc.setLineWidth(0.25);
@@ -3419,29 +3421,29 @@ async function exportObrazac() {
       y += 3.5;
 
       const lijevo = [
-        ['PS/Pogon', ''], ['Gospodarska jedinica', ''], ['Odjel', meta.odjel || ''],
-        ['Izvodjac radova', ''], ['Ugovor br.', ''],
+        ['PŠ/Pogon', ''], ['Gospodarska jedinica', ''], ['Odjel', meta.odjel || ''],
+        ['Izvođač radova', ''], ['Ugovor br.', ''],
       ];
       const desno = [
-        ['Primac na suma panju', meta.primka || ''], ['Radnik u primci', ''],
-        ['Krojac/razmjerac SDS', ''], ['Broj cekica primke', ''],
+        ['Primač na šuma panju', meta.primka || ''], ['Radnik u primci', ''],
+        ['Krojač/razmjerač ŠDS', ''], ['Broj čekića primke', ''],
       ];
       const lineH = 4.8, labW = 44, half = CW/2;
       let yl = y, yr = y;
       doc.setFontSize(7.8);
       lijevo.forEach(([lab,val]) => {
-        doc.setFont('helvetica','bold'); doc.setTextColor(...BLACK);
+        doc.setFont('DejaVuSans','bold'); doc.setTextColor(...BLACK);
         doc.text(lab+':', mg, yl);
-        doc.setFont('helvetica','normal');
+        doc.setFont('DejaVuSans','normal');
         doc.text(String(val).substring(0,30), mg+labW, yl);
         doc.setDrawColor(180,180,180); doc.setLineWidth(0.15);
         doc.line(mg+labW, yl+1, mg+half-4, yl+1);
         yl += lineH;
       });
       desno.forEach(([lab,val]) => {
-        doc.setFont('helvetica','bold'); doc.setTextColor(...BLACK);
+        doc.setFont('DejaVuSans','bold'); doc.setTextColor(...BLACK);
         doc.text(lab+':', mg+half+4, yr);
-        doc.setFont('helvetica','normal');
+        doc.setFont('DejaVuSans','normal');
         doc.text(String(val).substring(0,30), mg+half+4+labW, yr);
         doc.setDrawColor(180,180,180); doc.setLineWidth(0.15);
         doc.line(mg+half+4+labW, yr+1, W-mg, yr+1);
@@ -3475,7 +3477,7 @@ async function exportObrazac() {
         let cx = xT;
         COLS.forEach((col, ci) => {
           const cw = col.w*sc;
-          doc.setFontSize(6.4); doc.setFont('helvetica','normal'); doc.setTextColor(...BLACK);
+          doc.setFontSize(6.4); doc.setFont('DejaVuSans','normal'); doc.setTextColor(...BLACK);
           doc.text(String(vals[ci]), cx+1.2, yT+RH-1.4);
           doc.setDrawColor(210,210,210); doc.setLineWidth(0.1);
           doc.line(cx,yT,cx,yT+RH);
@@ -3505,34 +3507,30 @@ async function exportObrazac() {
       });
       let yL = maxYCol + 3;
       yL = naslovSek(xL, yL, wL, 'IV - NAPOMENA');
-      doc.setFontSize(6.4); doc.setFont('helvetica','normal'); doc.setTextColor(...BLACK);
+      doc.setFontSize(6.4); doc.setFont('DejaVuSans','normal'); doc.setTextColor(...BLACK);
       const napLines = doc.splitTextToSize(meta.napomena || '(nema napomene)', wL);
       napLines.forEach((ln,i) => doc.text(ln, xL, yL+i*2.8));
-      yL += napLines.length*2.8 + 4.5;
+      yL += napLines.length*2.8;
+
+      // Potpis "Kontrolu izvršio" - donji desni ugao, kao na izvornom obrascu.
+      // Ako sadržaj (duga napomena i sl.) dosegne taj prostor, potpis se spušta
+      // odmah ispod sadržaja umjesto da ga prekrije.
+      const sigW = 75, sigX = W - mg - sigW;
+      const sigLineY = Math.max(yL + 6, H - 14);
       doc.setDrawColor(70,70,70); doc.setLineWidth(0.2);
-      doc.line(xL, yL, xL+90, yL);
-      doc.setFontSize(6.2); doc.setFont('helvetica','italic'); doc.setTextColor(...GREY);
-      doc.text('Kontrolu izvrsio (ime i prezime)', xL, yL+2.8);
-      doc.setFontSize(7.5); doc.setFont('helvetica','bold'); doc.setTextColor(...BLACK);
-      doc.text(meta.kontrolor || '', xL, yL+6.8);
+      doc.line(sigX, sigLineY, sigX + sigW, sigLineY);
+      if (meta.kontrolor) {
+        doc.setFontSize(7.5); doc.setFont('DejaVuSans','bold'); doc.setTextColor(...BLACK);
+        doc.text(meta.kontrolor, sigX + sigW/2, sigLineY - 1.6, {align:'center'});
+      }
+      doc.setFontSize(6.2); doc.setFont('DejaVuSans','italic'); doc.setTextColor(...GREY);
+      doc.text('Kontrolu izvršio (ime i prezime)', sigX + sigW/2, sigLineY + 3.2, {align:'center'});
     }
 
     grupe.forEach((g, idx) => {
       if (idx > 0) doc.addPage();
       crtajList(g, idx+1, grupe.length);
     });
-
-    // ── FOOTER na svim stranicama ──────────────────────────────────────
-    const pCnt = doc.getNumberOfPages();
-    for (let i=1; i<=pCnt; i++) {
-      doc.setPage(i);
-      doc.setFontSize(6.2); doc.setFont('helvetica','normal'); doc.setTextColor(...GREY);
-      doc.text('SPD Unsko-sanske sume  |  Kontrola sjece  |  Odjel: '+(meta.odjel||'-')+
-        '  |  Datum: '+(fmtDatum(meta.datum)||'-')+'  |  Kontrolant: '+(meta.kontrolor||'-'),
-        mg, H-5);
-      doc.setFont('helvetica','bold'); doc.setTextColor(...BLACK);
-      doc.text(i+' / '+pCnt, W-mg, H-5, {align:'right'});
-    }
 
     doc.save('zvanicni_obrazac_'+(meta.datum||'izvjestaj')+'.pdf');
     showToast('Obrazac sačuvan');
@@ -3957,6 +3955,25 @@ function loadScript(src) {
     s.src = src; s.onload = resolve; s.onerror = reject;
     document.head.appendChild(s);
   });
+}
+
+// jsPDF-ov ugrađeni "helvetica" font (WinAnsi) ne podržava č/ć/đ/š/ž, pa se
+// za PDF izvoze koristi vendirani DejaVu Sans (regular/bold/italic), koji ih
+// podržava. Oba resursa (jspdf + fontovi) se učitavaju zajedno, jednom.
+async function ucitajResurseZaPDF() {
+  if (!window.jspdf) await loadScript('./vendor/jspdf.umd.min.js');
+  if (!window.KP_FONTS) await loadScript('./vendor/fonts-bs.js');
+}
+function registrujFontove(doc) {
+  if (!window.KP_FONTS) return false;
+  doc.addFileToVFS('DejaVuSans.ttf', window.KP_FONTS.regular);
+  doc.addFont('DejaVuSans.ttf', 'DejaVuSans', 'normal');
+  doc.addFileToVFS('DejaVuSans-Bold.ttf', window.KP_FONTS.bold);
+  doc.addFont('DejaVuSans-Bold.ttf', 'DejaVuSans', 'bold');
+  doc.addFileToVFS('DejaVuSans-Italic.ttf', window.KP_FONTS.italic);
+  doc.addFont('DejaVuSans-Italic.ttf', 'DejaVuSans', 'italic');
+  doc.setFont('DejaVuSans', 'normal');
+  return true;
 }
 
 // ══════════════════════════════════════════
