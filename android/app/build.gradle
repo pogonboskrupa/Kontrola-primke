@@ -1,0 +1,56 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'ba.kontrolaprimke.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'ba.kontrolaprimke.app'
+        minSdk 29            // Android 10+ (snimanje u Preuzimanja preko MediaStore bez dozvola)
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+
+    // Potpisivanje: KP_KEYSTORE / KP_STOREPASS iz okruženja (ključ se NE čuva u repozitoriju).
+    def ks = System.getenv('KP_KEYSTORE')
+    signingConfigs {
+        release {
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('KP_STOREPASS')
+                keyAlias 'kontrola'
+                keyPassword System.getenv('KP_STOREPASS')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig ks ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+// Web aplikacija (index.html, ikone, vendor) se kopira iz korijena repozitorija - jedan izvor istine.
+def webAssets = layout.buildDirectory.dir('generated/webassets')
+tasks.register('copyWebAssets', Copy) {
+    from("${rootDir}/..") {
+        include 'index.html', 'manifest.json', 'icons/**', 'vendor/**'
+        exclude 'icons/screenshot-*'
+    }
+    into webAssets
+}
+android.sourceSets.main.assets.srcDir(webAssets)
+tasks.named('preBuild') { dependsOn 'copyWebAssets' }
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.11.0'
+    implementation 'androidx.core:core:1.13.1'
+}

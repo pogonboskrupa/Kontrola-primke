@@ -3173,7 +3173,7 @@ async function exportPDF() {
       doc.text(i+' / '+pCnt, W-mg, H-3.5, {align:'right'});
     }
 
-    doc.save((jeOtprema?'kontrola_otpreme_':'kontrola_sjece_')+(meta.datum||'izvjestaj')+'.pdf');
+    downloadBlob(doc.output('blob'), (jeOtprema?'kontrola_otpreme_':'kontrola_sjece_')+(meta.datum||'izvjestaj')+'.pdf');
     showToast(skippedPhotos>0 ? `PDF sačuvan (${skippedPhotos} foto nije učitano)` : 'PDF sačuvan');
 
   } catch(err) {
@@ -3393,7 +3393,7 @@ async function exportPDFDetaljno() {
       doc.text(i+' / '+pCnt, W-mg, H-3.5, {align:'right'});
     }
 
-    doc.save((jeOtprema?'kontrola_otpreme_':'kontrola_sjece_')+'detaljno_'+(meta.datum||'izvjestaj')+'.pdf');
+    downloadBlob(doc.output('blob'), (jeOtprema?'kontrola_otpreme_':'kontrola_sjece_')+'detaljno_'+(meta.datum||'izvjestaj')+'.pdf');
     showToast(skippedPhotos>0 ? `Detaljan izvještaj sačuvan (${skippedPhotos} foto nije učitano)` : 'Detaljan izvještaj sačuvan');
 
   } catch(err) {
@@ -3692,7 +3692,7 @@ async function exportObrazac() {
       crtajList(g, idx+1, grupe.length);
     });
 
-    doc.save('zvanicni_obrazac_'+(meta.datum||'izvjestaj')+'.pdf');
+    downloadBlob(doc.output('blob'), 'zvanicni_obrazac_'+(meta.datum||'izvjestaj')+'.pdf');
     showToast('Obrazac sačuvan');
 
   } catch(err) {
@@ -3858,7 +3858,28 @@ function setSaveState(state) {
 // ══════════════════════════════════════════
 //  BACKUP / RESTORE (sve kontrole)
 // ══════════════════════════════════════════
+// U Android APK-u (WebView) blob-download ne radi - fajl se šalje nativnom mostu
+// u dijelovima (veliki backup s fotografijama ne smije u jedan string).
+async function spremiPrekoAndroida(blob, filename) {
+  const id = AndroidBridge.beginFile(filename, blob.type || 'application/octet-stream');
+  const CH = 3 * 1024 * 1024;
+  for (let o = 0; o < blob.size; o += CH) {
+    const b64 = await new Promise((res, rej) => {
+      const fr = new FileReader();
+      fr.onload = () => res(String(fr.result).split(',')[1] || '');
+      fr.onerror = () => rej(fr.error);
+      fr.readAsDataURL(blob.slice(o, o + CH));
+    });
+    AndroidBridge.appendChunk(id, b64);
+  }
+  AndroidBridge.endFile(id);
+}
+
 function downloadBlob(blob, filename) {
+  if (window.AndroidBridge && window.AndroidBridge.beginFile) {
+    spremiPrekoAndroida(blob, filename).catch(err => { console.error(err); showToast('⚠ Fajl nije sačuvan'); });
+    return;
+  }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = filename;
@@ -3866,6 +3887,15 @@ function downloadBlob(blob, filename) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+// Dugme "Nazad" u Android aplikaciji: zatvori otvoreni prozor, pa vrati na listu kontrola.
+function androidBack() {
+  const m = document.querySelector('.modal-overlay.open');
+  if (m) { m.classList.remove('open'); return true; }
+  const k = document.getElementById('screen-kontrola');
+  if (k && k.style.display !== 'none') { backToHome(); return true; }
+  return false;
 }
 
 async function backupSve() {
