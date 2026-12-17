@@ -2871,7 +2871,7 @@ async function exportObrazacWord() {
       if (r) {
         const vR = calcVRow(r, 'r'), vK = calcVRow(r, 'k');
         const rs = razdvojiSort(r.rSort);
-        vals = [r.vrsta || '', rs.vrsta, r.ploc || '', rs.klasa, fmtD(r.rDuz), r.rPrec || '-', r.rSlozDim || '-', fmtV(vR),
+        vals = [r.vrsta || '', rs.vrsta, r.ploc || '', rs.klasa, r.rDuz ? parseFloat(r.rDuz).toFixed(2) : '', r.rPrec || '', r.rSlozDim || '', vR !== null ? vR.toFixed(2) : '',
                 r.kSort || '', fmtD(r.kDuz), r.kPrec || '-', r.kSlozDim || '-', fmtV(vK), primjedbaW(r)];
       } else {
         vals = COLW.map(() => '');
@@ -3792,9 +3792,9 @@ async function exportObrazac() {
           const rs = razdvojiSort(r.rSort);
           vals = [
             (r.vrsta||'').substring(0,12), (rs.vrsta||'').substring(0,14), (r.ploc||'').substring(0,11),
-            rs.klasa.substring(0,12), r.rDuz?parseFloat(r.rDuz).toFixed(2):'-',
-            r.rPrec?String(r.rPrec):'-', (r.rSlozDim||'-').substring(0,12),
-            vR!==null?vR.toFixed(2):'-',
+            rs.klasa.substring(0,12), r.rDuz?parseFloat(r.rDuz).toFixed(2):'',
+            r.rPrec?String(r.rPrec):'', (r.rSlozDim||'').substring(0,12),
+            vR!==null?vR.toFixed(2):'',
             (r.kSort||'').substring(0,16), r.kDuz?parseFloat(r.kDuz).toFixed(2):'-',
             r.kPrec?String(r.kPrec):'-', (r.kSlozDim||'-').substring(0,12),
             vK!==null?vK.toFixed(2):'-',
