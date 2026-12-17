@@ -10,8 +10,8 @@ android {
         applicationId 'ba.kontrolaprimke.app'
         minSdk 29            // Android 10+ (snimanje u Preuzimanja preko MediaStore bez dozvola)
         targetSdk 34
-        versionCode 7
-        versionName '1.0.6'
+        versionCode 8
+        versionName '1.0.7'
     }
 
     // Potpisivanje: KP_KEYSTORE / KP_STOREPASS iz okruženja (ključ se NE čuva u repozitoriju).
