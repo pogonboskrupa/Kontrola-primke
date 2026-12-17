@@ -493,6 +493,63 @@ body {
   display: flex; align-items: center; justify-content: center; cursor: pointer;
 }
 
+/* ══ UNOS REDOVNOG PREMJERA (jedno stablo po jedno, redom) ══ */
+.rp { position: fixed; inset: 0; z-index: 250; background: var(--bg); display: flex; flex-direction: column; }
+.rp[hidden] { display: none; }
+.rp-head { background: var(--gd); color: #fff; display: flex; align-items: center; gap: 10px;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px; }
+.rp-x { flex-shrink: 0; width: 40px; height: 40px; border: none; border-radius: 50%; font-size: 20px;
+  background: rgba(255,255,255,0.16); color: #fff; cursor: pointer; }
+.rp-naslov { flex: 1; min-width: 0; }
+.rp-naslov b { display: block; font-size: 16px; }
+.rp-naslov small { display: block; font-size: 12px; opacity: 0.8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp-brojac { font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; }
+.rp-brojac small { display: block; font-size: 11px; font-weight: 600; opacity: 0.8; }
+.rp-prog { height: 4px; background: rgba(255,255,255,0.18); }
+.rp-prog i { display: block; height: 100%; background: var(--gl); transition: width 0.2s; }
+.rp-chips { display: flex; gap: 6px; overflow-x: auto; padding: 10px 12px; background: var(--surface);
+  border-bottom: 1px solid var(--border); -webkit-overflow-scrolling: touch; }
+.rp-chip { flex: 0 0 auto; min-width: 40px; height: 40px; padding: 0 8px; border-radius: 10px;
+  border: 1.5px solid var(--border); background: var(--g1); color: var(--g7);
+  font-size: 14px; font-weight: 800; cursor: pointer; font-variant-numeric: tabular-nums; }
+.rp-chip.pola { background: var(--amber-p); border-color: var(--amber); color: var(--razl); }
+.rp-chip.gotov { background: var(--gp); border-color: var(--gl); color: var(--gm); }
+.rp-chip.tren { outline: 3px solid var(--gm); outline-offset: 1px; }
+.rp-body { flex: 1; overflow-y: auto; padding: 14px 14px 10px; -webkit-overflow-scrolling: touch; }
+.rp-stablo { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin-bottom: 10px; }
+.rp-br { font-size: 13px; font-weight: 800; color: var(--gm); }
+.rp-vrsta { font-size: 22px; font-weight: 800; color: var(--g9); }
+.rp-ploc { margin-left: auto; font-size: 14px; color: var(--g5); }
+.rp-ploc b { color: var(--g9); font-size: 18px; }
+.rp-ref { background: var(--kontr-p); border-left: 4px solid var(--blue); border-radius: 10px;
+  padding: 10px 12px; margin-bottom: 14px; color: var(--blue); }
+.rp-ref small { display: block; font-size: 10.5px; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; opacity: 0.85; }
+.rp-ref div { font-size: 15px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.rp-polja { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.rp-polje { display: flex; flex-direction: column; gap: 5px; }
+.rp-polje.puno { grid-column: 1 / -1; }
+.rp-polje label { font-size: 12px; font-weight: 700; color: var(--g5); text-transform: uppercase; letter-spacing: 0.05em; }
+.rp-polje input, .rp-polje select { width: 100%; padding: 14px 12px; font-size: 22px; font-weight: 700;
+  border: 2px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--g9);
+  -webkit-appearance: none; appearance: none; font-variant-numeric: tabular-nums; }
+.rp-polje select { font-size: 18px; }
+.rp-polje input:focus, .rp-polje select:focus { outline: none; border-color: var(--gl); box-shadow: 0 0 0 3px var(--gp); }
+.rp-live { margin-top: 16px; border-radius: 12px; padding: 12px 14px; background: var(--g1); color: var(--g7); font-size: 14px; }
+.rp-live .rp-v { font-size: 17px; font-weight: 800; color: var(--gm); }
+.rp-live .rp-v.muted { font-size: 14px; font-weight: 600; color: var(--g5); }
+.rp-live .rp-razl { margin-top: 6px; font-weight: 700; }
+.rp-live.ok .rp-razl { color: var(--gm); }
+.rp-live.diff { background: var(--red-p); }
+.rp-live.diff .rp-razl { color: var(--red); }
+.rp-foot { display: flex; gap: 10px; padding: 10px 14px calc(10px + var(--safe-bottom)); background: var(--surface);
+  border-top: 1px solid var(--border); }
+.rp-btn { flex: 1; padding: 16px 10px; border: none; border-radius: 12px; font-size: 16px; font-weight: 800; cursor: pointer; }
+.rp-btn.sek { background: var(--g1); color: var(--g7); }
+.rp-btn.pri { flex: 1.7; background: var(--gl); color: var(--gd); }
+.rp-btn:disabled { opacity: 0.4; }
+.tb-btn.pri { background: var(--gl); border-color: var(--gl); color: var(--gd); }
+@media print { .rp, .fv { display: none !important; } }
+
 /* ══ PREGLEDNIK FOTOGRAFIJA (zoom) ══ */
 .fv { position: fixed; inset: 0; background: #000; z-index: 400; display: flex; flex-direction: column;
   touch-action: none; user-select: none; -webkit-user-select: none; }
@@ -1016,6 +1073,7 @@ button:focus-visible, select:focus-visible, input:focus-visible, .kard:focus-vis
     <span class="filter-count" id="filter-count"></span>
   </div>
   <div class="toolbar-row toolbar-actions">
+    <button class="tb-btn pri" id="tb-rp" onclick="rpOtvori()">✎ Unesi redovni premjer</button>
     <button class="tb-btn" id="btn-expand-all" onclick="toggleSveKartice()">Rasklopi sve</button>
     <button class="tb-btn" onclick="toggleSviRedovni()" title="Otvori/sklopi redovni premjer na svim zapisima">↕ Redovni premjer</button>
   </div>
@@ -1036,6 +1094,22 @@ button:focus-visible, select:focus-visible, input:focus-visible, .kard:focus-vis
 <!-- ══ FAB ══ -->
 <button class="fab" id="fab-dodaj" onclick="addRow()" title="Dodaj sortiment" aria-label="Dodaj sortiment">+</button>
 </div><!-- /screen-kontrola -->
+
+<!-- ══ UNOS REDOVNOG PREMJERA ══ -->
+<div class="rp" id="rp" hidden>
+  <div class="rp-head">
+    <button class="rp-x" onclick="rpZatvori()" aria-label="Zatvori">✕</button>
+    <div class="rp-naslov"><b id="rp-naslov">Redovni premjer – unos</b><small id="rp-pod"></small></div>
+    <div class="rp-brojac"><span id="rp-brojac"></span><small id="rp-gotovo"></small></div>
+  </div>
+  <div class="rp-prog"><i id="rp-prog"></i></div>
+  <div class="rp-chips" id="rp-chips"></div>
+  <div class="rp-body" id="rp-body"></div>
+  <div class="rp-foot">
+    <button class="rp-btn sek" id="rp-nazad" onclick="rpIdi(-1)">‹ Prethodno</button>
+    <button class="rp-btn pri" id="rp-dalje" onclick="rpIdi(1)">Sljedeće ›</button>
+  </div>
+</div>
 
 <!-- ══ PREGLEDNIK FOTOGRAFIJA ══ -->
 <div class="fv" id="foto-viewer" hidden>
@@ -1088,6 +1162,15 @@ button:focus-visible, select:focus-visible, input:focus-visible, .kard:focus-vis
   <div class="modal" onclick="event.stopPropagation()">
     <div class="modal-handle"></div>
     <h3>Opcije</h3>
+
+    <div class="menu-section-label">Unos</div>
+    <div class="menu-item" id="mi-rp" onclick="zatvoriModal('modal-meni');rpOtvori()">
+      <div class="menu-icon mi-green">✎</div>
+      <div>
+        <div id="mi-rp-naslov">Unesi redovni premjer</div>
+        <div style="font-size:12px;color:var(--g5);">Redom kroz sva stabla ove kontrole – jedno po jedno</div>
+      </div>
+    </div>
 
     <div class="menu-section-label">Pregled</div>
     <div class="menu-item" onclick="zatvoriModal('modal-meni');otvoriRekap()">
@@ -1395,6 +1478,9 @@ function applyTipUI(tip) {
   if (miCsv) miCsv.style.display = tip === 'otprema' ? 'none' : '';
   const miWord = document.getElementById('mi-word');
   if (miWord) miWord.style.display = tip === 'otprema' ? 'none' : '';
+  const rpTxt = tip === 'otprema' ? 'Unesi podatke prema otpremnici' : 'Unesi redovni premjer';
+  const miRp = document.getElementById('mi-rp-naslov'); if (miRp) miRp.textContent = rpTxt;
+  const tbRp = document.getElementById('tb-rp'); if (tbRp) tbRp.textContent = '✎ ' + rpTxt;
   const miObrazac = document.getElementById('mi-obrazac');
   if (miObrazac) miObrazac.style.display = tip === 'otprema' ? 'none' : '';
   const miPlocice = document.getElementById('mi-plocice');
@@ -2065,6 +2151,161 @@ function klasaDiffHTML(dSort, r) {
 // ══════════════════════════════════════════
 //  FOTO
 // ══════════════════════════════════════════
+// ══════════════════════════════════════════
+//  UNOS REDOVNOG PREMJERA – redom, jedno stablo po jedno (za unos u kancelariji nakon terena)
+// ══════════════════════════════════════════
+const RP = { i: 0 };
+
+function rpGotov(r) { return !!r.rDuz && !!(isOgrCijepani(r.rSort) ? r.rSlozDim : r.rPrec); }
+function rpPolja(r) { return isOgrCijepani(r.rSort) ? ['rSlozDim', 'rDuz'] : ['rDuz', 'rPrec']; }
+function rpOtvorenje() { const e = document.getElementById('rp'); return e && !e.hidden; }
+
+function rpOtvori() {
+  if (rows.length === 0) { showToast('Nema stavki – prvo dodaj stavke u kontrolu'); return; }
+  const prvi = rows.findIndex(r => !rpGotov(r));
+  RP.i = prvi < 0 ? 0 : prvi;                    // kreće od prvog stabla bez redovnog premjera
+  document.getElementById('rp').hidden = false;
+  rpPrikazi(true);
+}
+
+function rpOsvjezi() { renderLista(); updateStats(); }
+
+function rpZatvori() {
+  document.getElementById('rp').hidden = true;
+  rpOsvjezi();
+  flushSave();
+  const g = rows.filter(rpGotov).length;
+  showToast(`${activeTip === 'otprema' ? 'Podaci prema otpremnici' : 'Redovni premjer'}: ${g} od ${rows.length} popunjeno`);
+}
+
+function rpSkoci(i) {
+  if (i < 0 || i >= rows.length) return;
+  rpOsvjezi();
+  RP.i = i;
+  rpPrikazi(true);
+}
+function rpIdi(d) {
+  if (d > 0 && RP.i === rows.length - 1) { rpZatvori(); return; }
+  rpSkoci(RP.i + d);
+}
+
+function rpChipovi() {
+  const el = document.getElementById('rp-chips');
+  el.innerHTML = rows.map((x, i) =>
+    `<button class="rp-chip ${rpGotov(x) ? 'gotov' : (imaPodatke(x, 'r') ? 'pola' : '')}${i === RP.i ? ' tren' : ''}" onclick="rpSkoci(${i})">${i + 1}</button>`).join('');
+  const tren = el.querySelector('.tren');
+  if (tren) tren.scrollIntoView({ inline: 'center', block: 'nearest' });
+  const g = rows.filter(rpGotov).length;
+  document.getElementById('rp-gotovo').textContent = `${g} od ${rows.length} gotovo`;
+  document.getElementById('rp-prog').style.width = (rows.length ? g / rows.length * 100 : 0) + '%';
+}
+
+function rpPrikazi(fokus) {
+  const r = rows[RP.i];
+  if (!r) return;
+  const u = TIP_UI[activeTip] || TIP_UI.sjeca;
+  const meta = getMeta();
+  document.getElementById('rp-naslov').textContent = u.rSekcija + ' – unos';
+  document.getElementById('rp-pod').textContent = [u.naslov, meta.odjel].filter(Boolean).join(' · ');
+  document.getElementById('rp-brojac').textContent = `${RP.i + 1} / ${rows.length}`;
+  document.getElementById('rp-nazad').disabled = RP.i === 0;
+  document.getElementById('rp-dalje').textContent = RP.i === rows.length - 1 ? 'Završi ✓' : 'Sljedeće ›';
+
+  const sort = getSortimenti(r.vrsta).slice();
+  if (r.rSort && !sort.includes(r.rSort)) sort.unshift(r.rSort);
+  const opts = sort.map(v => `<option value="${esc(v)}"${v === r.rSort ? ' selected' : ''}>${esc(v)}</option>`).join('');
+  const sloz = isOgrCijepani(r.rSort);
+  const vK = calcVRow(r, 'k');
+  const kTxt = imaPodatke(r, 'k')
+    ? `${kratkiPregled(r, 'k')}${vK !== null ? ' · V ' + vK.toFixed(2) + ' m³' : ''}`
+    : 'nije unesen';
+
+  const duz = `<div class="rp-polje"><label>Dužina (m)</label>
+      <input id="rp-rDuz" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" value="${esc(r.rDuz)}"
+        oninput="rpUnos('rDuz', this)" onkeydown="rpTipka(event, 'rDuz')"></div>`;
+  const prec = `<div class="rp-polje"><label>Prečnik (cm)</label>
+      <input id="rp-rPrec" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0" value="${esc(r.rPrec)}"
+        oninput="rpUnos('rPrec', this)" onkeydown="rpTipka(event, 'rPrec')"></div>`;
+  const dim = `<div class="rp-polje"><label>Dim. složaja Š×V (m)</label>
+      <input id="rp-rSlozDim" type="text" inputmode="decimal" autocomplete="off" placeholder="npr. 0.8x1.4" value="${esc(r.rSlozDim || '')}"
+        oninput="rpUnos('rSlozDim', this)" onkeydown="rpTipka(event, 'rSlozDim')"></div>`;
+
+  document.getElementById('rp-body').innerHTML = `
+    <div class="rp-stablo">
+      <span class="rp-br">#${RP.i + 1}</span>
+      <span class="rp-vrsta">${esc(r.vrsta || 'Vrsta nije odabrana')}</span>
+      <span class="rp-ploc">${r.ploc ? `Pločica <b>${esc(r.ploc)}</b>` : 'bez pločice'}</span>
+    </div>
+    <div class="rp-ref"><small>${esc(u.kSekcija)}</small><div>${esc(kTxt)}</div></div>
+    <div class="rp-polja">
+      <div class="rp-polje puno"><label>Klasa / sortiment</label>
+        <select id="rp-rSort" onchange="rpUnos('rSort', this)"><option value="">— odaberi —</option>${opts}</select></div>
+      ${sloz ? dim + duz : duz + prec}
+    </div>
+    <div class="rp-live" id="rp-live"></div>`;
+  rpChipovi();
+  rpRacun();
+  document.getElementById('rp-body').scrollTop = 0;
+  if (fokus) {
+    setTimeout(() => {
+      const polja = rpPolja(r);
+      const f = polja.find(k => !r[k]) || polja[0];
+      const el = document.getElementById('rp-' + f);
+      if (el) { el.focus({ preventScroll: true }); el.select(); }
+    }, 60);
+  }
+}
+
+function rpRacun() {
+  const r = rows[RP.i];
+  const live = document.getElementById('rp-live');
+  if (!r || !live) return;
+  const vR = calcVRow(r, 'r'), vK = calcVRow(r, 'k');
+  let h = vR !== null
+    ? `<div class="rp-v">V redovni: ${vR.toFixed(2)} m³</div>`
+    : `<div class="rp-v muted">V redovni: unesi dužinu i ${isOgrCijepani(r.rSort) ? 'dimenzije složaja' : 'prečnik'}</div>`;
+  const razl = [];
+  const dp = calcDiff(r.kPrec, r.rPrec), dd = calcDiff(r.kDuz, r.rDuz);
+  if (dp !== null && Math.abs(dp) > 0.001) razl.push('prečnik ' + (dp > 0 ? '+' : '') + dp.toFixed(0) + ' cm');
+  if (dd !== null && Math.abs(dd) > 0.001) razl.push('dužina ' + (dd > 0 ? '+' : '') + dd.toFixed(2) + ' m');
+  if (r.kSort && r.rSort && r.kSort !== r.rSort) razl.push('klasa ' + r.kSort + ' → ' + r.rSort);
+  if (vK !== null && vR !== null && Math.abs(vK - vR) > 0.0005) razl.push('zapremina ' + (vK - vR > 0 ? '+' : '') + (vK - vR).toFixed(2) + ' m³');
+  const ima = rpGotov(r);
+  live.className = 'rp-live' + (ima ? (razl.length ? ' diff' : ' ok') : '');
+  if (ima) h += `<div class="rp-razl">${razl.length ? 'Razlika prema kontroli (K − R): ' + esc(razl.join(', ')) : '✓ Bez razlike prema kontroli'}</div>`;
+  live.innerHTML = h;
+}
+
+function rpUnos(polje, el) {
+  const r = rows[RP.i];
+  if (!r) return;
+  let v = el.value;
+  if (polje === 'rPrec' || polje === 'rDuz') v = v.replace(',', '.');
+  r[polje] = v;
+  autoSave();
+  if (polje === 'rSort') { rpPrikazi(true); return; }   // složaj mijenja koja polja se unose
+  rpRacun();
+  rpChipovi();
+}
+
+// Enter u polju: na sljedeće polje, a iz zadnjeg na sljedeće stablo
+function rpTipka(e, polje) {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  const polja = rpPolja(rows[RP.i]);
+  const k = polja.indexOf(polje);
+  if (k >= 0 && k < polja.length - 1) {
+    const el = document.getElementById('rp-' + polja[k + 1]);
+    if (el) { el.focus(); el.select(); }
+  } else {
+    rpIdi(1);
+  }
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && rpOtvorenje() && document.getElementById('foto-viewer').hidden) rpZatvori();
+});
+
 // ══════════════════════════════════════════
 //  PREGLEDNIK FOTOGRAFIJA – uvećanje (pinch, dvostruki dodir, točkić), pomjeranje, listanje
 // ══════════════════════════════════════════
@@ -4073,6 +4314,7 @@ function downloadBlob(blob, filename) {
 
 // Dugme "Nazad" u Android aplikaciji: zatvori otvoreni prozor, pa vrati na listu kontrola.
 function androidBack() {
+  if (rpOtvorenje()) { rpZatvori(); return true; }
   const fv = document.getElementById('foto-viewer');
   if (fv && !fv.hidden) { zatvoriViewer(); return true; }
   const m = document.querySelector('.modal-overlay.open');
