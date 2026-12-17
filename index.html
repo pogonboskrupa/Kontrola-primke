@@ -2533,6 +2533,16 @@ const OBRAZAC_SEKCIJE = [
       ['vatra', 'Nedozvoljeno loženje vatre'],
     ] },
 ];
+// "Risovac Krupa 66" (ili "66 Risovac Krupa"): tekst ide u Gospodarska jedinica, broj u Odjel.
+// Ako u polju nema ni teksta ni broja, sve ostaje u Odjel (kao i prije).
+function razdvojiOdjel(v) {
+  const t = String(v || '').trim().replace(/^odjel\s*[:.]?\s*/i, '');
+  let m = /^(\d+\s*[a-zA-Z]?)\s+(\S.*)$/.exec(t);
+  if (m) return { jedinica: m[2].trim(), odjel: m[1].replace(/\s+/g, '') };
+  m = /^(\S.*?)\s+(\d+\s*[a-zA-Z]?)$/.exec(t);
+  if (m) return { jedinica: m[1].trim(), odjel: m[2].replace(/\s+/g, '') };
+  return { jedinica: '', odjel: t };
+}
 // Aplikacija ima jedno polje "Sortiment / Klasa"; obrazac ima odvojene kolone
 // "Vrsta sort." i "Klasa" – I/II/III KLASA idu u Klasa, ostalo (F/L, OGR..., CEL...) u Vrsta sort.
 function razdvojiSort(v) {
@@ -2656,7 +2666,8 @@ async function exportObrazacWord() {
     x += para(run('ZA DAN/MJESEC ______________ 201____ GODINE', { sz: 17 }), { align: 'center', after: 100 });
 
     // Polja zaglavlja (linije = donja ivica ćelije, u Wordu se pouzdano crta)
-    const lijevo = [['PŠ/Pogon',''],['Gospodarska jedinica',''],['Odjel',meta.odjel||''],['Izvođač radova',''],['Ugovor br.','']];
+    const odj = razdvojiOdjel(meta.odjel);
+    const lijevo = [['PŠ/Pogon',''],['Gospodarska jedinica',odj.jedinica],['Odjel',odj.odjel],['Izvođač radova',''],['Ugovor br.','']];
     const desno  = [['Primač na šuma panju',meta.primka||''],['Radnik u primci',''],['Krojač/razmjerač ŠDS',''],['Broj čekića primke','']];
     const fw = [2500, 4900, 600, 2900, CW - 2500 - 4900 - 600 - 2900];
     let fr = '';
@@ -3558,8 +3569,9 @@ async function exportObrazac() {
       doc.line(mg, y, W-mg, y);
       y += 3.5;
 
+      const odj = razdvojiOdjel(meta.odjel);
       const lijevo = [
-        ['PŠ/Pogon', ''], ['Gospodarska jedinica', ''], ['Odjel', meta.odjel || ''],
+        ['PŠ/Pogon', ''], ['Gospodarska jedinica', odj.jedinica], ['Odjel', odj.odjel],
         ['Izvođač radova', ''], ['Ugovor br.', ''],
       ];
       const desno = [
