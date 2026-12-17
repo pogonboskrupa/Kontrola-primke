@@ -2820,11 +2820,9 @@ async function exportObrazacWord() {
     let x = '';
 
     // Naslov
-    x += para(run('ŠPD Unsko-sanske šume' + (ukIzv > 1 ? `   ·   List ${brIzv} / ${ukIzv}` : ''), { sz: 14, color: '666666' }),
-      { align: 'right', pageBreakBefore: !prvi });
-    x += para(run('PREGLED', { b: true, sz: 24 }), { align: 'center' });
+    x += para(run('PREGLED', { b: true, sz: 24 }), { align: 'center', pageBreakBefore: !prvi });
     x += para(run('IZVRŠENE KONTROLE PRIMKE ŠUMSKIH DRVNIH SORTIMENATA', { b: true, sz: 19 }), { align: 'center' });
-    x += para(run('ZA DAN/MJESEC ______________ 201____ GODINE', { sz: 17 }), { align: 'center', after: 100 });
+    x += para(run('ZA DAN/MJESEC ______________ 20____ GODINE', { sz: 17 }), { align: 'center', after: 100 });
 
     // Polja zaglavlja (linije = donja ivica ćelije, u Wordu se pouzdano crta)
     const odj = razdvojiOdjel(meta.odjel);
@@ -2837,7 +2835,7 @@ async function exportObrazacWord() {
       fr += row([
         cell(para(run(L[0] + ':', { b: true, sz: 15 })), { w: fw[0], borders: 'none' }),
         cell(L[0] === 'Ugovor br.'
-          ? para(run('od 201___ god.', { sz: 15 }), { align: 'right' })
+          ? para(run('od 20___ god.', { sz: 15 }), { align: 'right' })
           : para(run(L[1], { sz: 15 })), { w: fw[1], borders: 'bottom' }),
         cell(para(''), { w: fw[2], borders: 'none' }),
         R ? cell(para(run(R[0] + ':', { b: true, sz: 15 })), { w: fw[3], borders: 'none' }) : cell(para(''), { w: fw[3], borders: 'none' }),
@@ -2918,10 +2916,10 @@ async function exportObrazacWord() {
 
   const body = grupe.map((g, i) => renderList(g, i + 1, grupe.length, i === 0)).join('');
   const documentXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
-    '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' +
+    '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>' +
     body +
-    `<w:sectPr><w:pgSz w:w="${PAGE_W}" w:h="${PAGE_H}" w:orient="landscape"/>` +
-    `<w:pgMar w:top="${MG}" w:right="${MG}" w:bottom="${MG}" w:left="${MG}" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr>` +
+    `<w:sectPr><w:headerReference w:type="default" r:id="rId2"/><w:pgSz w:w="${PAGE_W}" w:h="${PAGE_H}" w:orient="landscape"/>` +
+    `<w:pgMar w:top="${MG + 200}" w:right="${MG}" w:bottom="${MG}" w:left="${MG}" w:header="280" w:footer="0" w:gutter="0"/></w:sectPr>` +
     '</w:body></w:document>';
 
   const stylesXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
@@ -2939,6 +2937,7 @@ async function exportObrazacWord() {
     '<Default Extension="xml" ContentType="application/xml"/>' +
     '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
     '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>' +
+    '<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>' +
     '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>' +
     '</Types>');
   zip.file('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
@@ -2949,12 +2948,21 @@ async function exportObrazacWord() {
   zip.file('word/_rels/document.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
     '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
     '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+    '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>' +
     '</Relationships>');
   zip.file('docProps/core.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
     '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/">' +
     `<dc:title>${xe('Pregled izvršene kontrole primke' + (meta.datum ? ' - ' + fmtDatum(meta.datum) : ''))}</dc:title>` +
     `<dc:creator>${xe(meta.kontrolor || 'ŠPD Unsko-sanske šume')}</dc:creator></cp:coreProperties>`);
   zip.file('word/styles.xml', stylesXml);
+  // Zaglavlje stranice (gore desno): ŠPD Unsko-sanske šume · List X / Y (PAGE/NUMPAGES polja)
+  const hr = '<w:rPr><w:color w:val="666666"/><w:sz w:val="14"/><w:szCs w:val="14"/></w:rPr>';
+  const polje = (instr, def) => `<w:fldSimple w:instr=" ${instr} "><w:r>${hr}<w:t>${def}</w:t></w:r></w:fldSimple>`;
+  const hRuns = `<w:r>${hr}<w:t xml:space="preserve">ŠPD Unsko-sanske šume</w:t></w:r>` + (grupe.length > 1
+    ? `<w:r>${hr}<w:t xml:space="preserve">   ·   List </w:t></w:r>${polje('PAGE', '1')}<w:r>${hr}<w:t xml:space="preserve"> / </w:t></w:r>${polje('NUMPAGES', String(grupe.length))}` : '');
+  zip.file('word/header1.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+    `<w:p><w:pPr><w:spacing w:before="0" w:after="0"/><w:jc w:val="right"/></w:pPr>${hRuns}</w:p></w:hdr>`);
   zip.file('word/document.xml', documentXml);
 
   const blob = await zip.generateAsync({
@@ -3724,7 +3732,7 @@ async function exportObrazac() {
       doc.setFontSize(9.5);
       doc.text('IZVRŠENE KONTROLE PRIMKE ŠUMSKIH DRVNIH SORTIMENATA', W/2, y+9, {align:'center'});
       doc.setFontSize(8.5); doc.setFont('DejaVuSans','normal');
-      doc.text('ZA DAN/MJESEC ______________ 201____ GODINE', W/2, y+13.5, {align:'center'});
+      doc.text('ZA DAN/MJESEC ______________ 20____ GODINE', W/2, y+13.5, {align:'center'});
       y += 17;
       doc.setDrawColor(140,140,140); doc.setLineWidth(0.25);
       doc.line(mg, y, W-mg, y);
@@ -3748,7 +3756,7 @@ async function exportObrazac() {
         doc.setFont('DejaVuSans','normal');
         doc.text(String(val).substring(0,30), mg+labW, yl);
         doc.setDrawColor(180,180,180); doc.setLineWidth(0.15);
-        const sufiks = lab === 'Ugovor br.' ? 'od 201___ god.' : '';
+        const sufiks = lab === 'Ugovor br.' ? 'od 20___ god.' : '';
         doc.line(mg+labW, yl+1, mg+half-4-(sufiks ? 24 : 0), yl+1);
         if (sufiks) { doc.setFont('DejaVuSans','normal'); doc.text(sufiks, mg+half-4-22, yl); }
         yl += lineH;
