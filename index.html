@@ -747,12 +747,12 @@ body {
 .kard-arrow { font-size: 24px; color: var(--g3); font-weight: 300; line-height: 1; transition: transform 0.15s; }
 .kard:active .kard-arrow { transform: translateX(2px); }
 .kard-del-btn {
-  background: none; border: none; color: var(--g3); font-size: 17px;
-  cursor: pointer; padding: 6px 7px; border-radius: 8px;
+  background: var(--red-p); border: 1.5px solid var(--red); color: var(--red); font-size: 17px;
+  cursor: pointer; padding: 6px 9px; border-radius: 8px; line-height: 1;
   -webkit-tap-highlight-color: transparent;
-  transition: color 0.15s, background 0.15s;
+  transition: background 0.15s, color 0.15s;
 }
-.kard-del-btn:active { color: var(--red); background: var(--red-p); }
+.kard-del-btn:active { background: var(--red); color: #fff; }
 .back-btn {
   background: rgba(255,255,255,0.15); border: none; color: white;
   border-radius: 8px; padding: 8px 12px; font-size: 13px; font-weight: 600;
@@ -4293,7 +4293,7 @@ function makeKontrolaCard(k) {
         <div class="kard-sub">${nRows} sortiment${nRows === 1 ? '' : 'a'}${statusStr}</div>${volHTML}
       </div>
       <div class="kard-side">
-        <button class="kard-del-btn" title="Obriši" aria-label="Obriši kontrolu">🗑</button>
+        <button class="kard-del-btn" title="Obriši cijelu kontrolu" aria-label="Obriši cijelu kontrolu">🗑</button>
         <span class="kard-arrow">›</span>
       </div>
     </div>`;
