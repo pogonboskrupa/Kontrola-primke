@@ -2488,7 +2488,8 @@ function tekstBrojevaPlocica() {
   if (meta.odjel) naslov += ' – ' + meta.odjel;
   if (meta.datum) naslov += ' (' + fmtDatum(meta.datum) + ')';
   const linije = brojevi.map((b, i) => (i + 1) + '. ' + b);
-  return naslov + ':\n\n' + linije.join('\n') + '\n\nUkupno: ' + brojevi.length + ' kom.';
+  return naslov + ':\n\n' + linije.join('\n') + '\n\nUkupno: ' + brojevi.length + ' kom.' +
+    '\n\nDostaviti broj čekića, radnike s kojima je radio, broj knjige i broj stranice gdje su pločice evidentirane.';
 }
 
 function otvoriPlociceModal() {
