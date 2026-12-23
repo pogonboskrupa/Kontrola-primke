@@ -3,8 +3,10 @@
     <style name="AppTheme" parent="android:Theme.DeviceDefault.DayNight">
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
-        <item name="android:statusBarColor">@color/zelena_tamna</item>
-        <item name="android:navigationBarColor">@color/zelena_tamna</item>
-        <item name="android:windowBackground">@color/zelena_tamna</item>
+        <item name="android:statusBarColor">@color/pozadina</item>
+        <item name="android:navigationBarColor">@color/pozadina</item>
+        <item name="android:windowLightStatusBar">@bool/svijetla_tema</item>
+        <item name="android:windowLightNavigationBar">@bool/svijetla_tema</item>
+        <item name="android:windowBackground">@color/pozadina</item>
     </style>
 </resources>

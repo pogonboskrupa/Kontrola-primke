@@ -1,4 +1,4 @@
-const VERSION = 'kp-v13';
+const VERSION = 'kp-v14';
 const CORE_CACHE = `${VERSION}-core`;
 const RUNTIME_CACHE = `${VERSION}-runtime`;
 
@@ -25,6 +25,12 @@ const VAZNI_ASSETS = [
   './vendor/jspdf.umd.min.js',
   './vendor/fonts-bs.js',
   './vendor/jszip.min.js',
+  './vendor/fonts/barlow-latin-500-normal.woff2',
+  './vendor/fonts/barlow-latin-ext-500-normal.woff2',
+  './vendor/fonts/barlow-latin-700-normal.woff2',
+  './vendor/fonts/barlow-latin-ext-700-normal.woff2',
+  './vendor/fonts/barlow-condensed-latin-600-normal.woff2',
+  './vendor/fonts/barlow-condensed-latin-ext-600-normal.woff2',
 ];
 
 // Opcioni resursi: ako ne prođu, instalacija ne smije pasti
@@ -117,7 +123,13 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
 
+  // APK (~5 MB) se uvijek preuzima sa mreže i ne ide u keš.
+  if (url.pathname.endsWith('.apk')) return;
+
   if (request.mode === 'navigate') {
+    // handleNavigation snima odgovor kao index.html, pa smije obraditi samo samu aplikaciju.
+    const korijen = new URL('./', self.registration.scope).pathname;
+    if (url.pathname !== korijen && url.pathname !== korijen + 'index.html') return;
     event.respondWith(handleNavigation(event));
     return;
   }

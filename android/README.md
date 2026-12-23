@@ -21,8 +21,14 @@ Za potpisan APK postavite `KP_KEYSTORE` (putanja do .jks, alias `kontrola`) i `K
 bez toga se potpisuje debug ključem. **Ključ nikad ne stavljati u repozitorij** - bez istog
 ključa novi APK se ne može instalirati preko stare verzije.
 
-Verzija: `versionName`/`versionCode` u `app/build.gradle` (povećati `versionCode` pri svakom izdanju).
+## Novo izdanje
+1. `index.html`: povećati `APP_VERZIJA` (odatle je čita i `app/build.gradle`)
+2. `app/build.gradle`: povećati `versionCode`; `sw.js`: povećati `VERSION`; `manifest.json`: `version`
+3. Izgraditi potpisan APK i kopirati ga u `apk/Kontrola-primke.apk` (u korijenu repozitorija)
+
+U aplikaciji: Postavke → **Ažuriraj aplikaciju** / **Skini APK fajl**. APK nema INTERNET dozvolu, pa
+obje stavke otvaraju web verziju u pregledniku (`?apk=<verzija na telefonu>`), a ona preuzima APK.
 
 ## Podaci
 APK ima vlastitu bazu, odvojenu od web verzije u pregledniku. Prenos: u staroj aplikaciji
-⋮ → "Backup svih kontrola", u novoj ⋮ → "Vrati iz backupa".
+Postavke → "Backup svih kontrola", u novoj Postavke → "Vrati iz backupa".

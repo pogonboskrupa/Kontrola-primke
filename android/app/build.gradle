@@ -2,6 +2,9 @@ plugins {
     id 'com.android.application'
 }
 
+// Ime verzije ima jedan izvor: APP_VERZIJA u index.html (piše i u Postavkama aplikacije).
+def apkVerzija = (file("${rootDir}/../index.html").getText('UTF-8') =~ /const APP_VERZIJA = '([\d.]+)'/)[0][1]
+
 android {
     namespace 'ba.kontrolaprimke.app'
     compileSdk 34
@@ -10,8 +13,8 @@ android {
         applicationId 'ba.kontrolaprimke.app'
         minSdk 29            // Android 10+ (snimanje u Preuzimanja preko MediaStore bez dozvola)
         targetSdk 34
-        versionCode 8
-        versionName '1.0.7'
+        versionCode 9
+        versionName apkVerzija
     }
 
     // Potpisivanje: KP_KEYSTORE / KP_STOREPASS iz okruženja (ključ se NE čuva u repozitoriju).
