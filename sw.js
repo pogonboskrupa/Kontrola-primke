@@ -1,4 +1,4 @@
-const VERSION = 'kp-v14';
+const VERSION = 'kp-v15';
 const CORE_CACHE = `${VERSION}-core`;
 const RUNTIME_CACHE = `${VERSION}-runtime`;
 
