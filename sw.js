@@ -1,4 +1,4 @@
-const VERSION = 'kp-v15';
+const VERSION = 'kp-v16';
 const CORE_CACHE = `${VERSION}-core`;
 const RUNTIME_CACHE = `${VERSION}-runtime`;
 
@@ -63,9 +63,10 @@ self.addEventListener('install', event => {
 
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
+    // Domena je zajednička za više aplikacija: briše se samo vlastiti keš.
     const keep = new Set([CORE_CACHE, RUNTIME_CACHE]);
     const keys = await caches.keys();
-    await Promise.all(keys.filter(k => !keep.has(k)).map(k => caches.delete(k)));
+    await Promise.all(keys.filter(k => k.startsWith('kp-v') && !keep.has(k)).map(k => caches.delete(k)));
     if (self.registration.navigationPreload) await self.registration.navigationPreload.enable();
     await self.clients.claim();
   })());
