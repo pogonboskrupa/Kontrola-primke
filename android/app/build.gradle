@@ -13,7 +13,7 @@ android {
         applicationId 'ba.kontrolaprimke.app'
         minSdk 29            // Android 10+ (snimanje u Preuzimanja preko MediaStore bez dozvola)
         targetSdk 34
-        versionCode 10
+        versionCode 11
         versionName apkVerzija
     }
 

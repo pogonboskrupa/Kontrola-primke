@@ -5,6 +5,7 @@ import android.content.ClipData;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
@@ -31,6 +32,7 @@ import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.HashMap;
@@ -194,6 +196,8 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
+        // snimi sve i osvježi automatsku kopiju prije nego sistem može ugasiti aplikaciju
+        web.evaluateJavascript("window.kpPauza&&window.kpPauza()", null);
         web.onPause();
         super.onPause();
     }
@@ -260,6 +264,40 @@ public class MainActivity extends Activity {
                 }
             } catch (Exception e) {
                 toast("Greška pri snimanju: " + e.getMessage());
+            }
+        }
+
+        /** Upiše (prepiše) fajl u Preuzimanja/KontrolaPrimke; ostaje i nakon brisanja aplikacije. */
+        @JavascriptInterface
+        public synchronized boolean autoKopija(String ime, String sadrzaj) {
+            try {
+                ime = ime.replaceAll("[^A-Za-z0-9._-]", "_");
+                byte[] bajti = sadrzaj.getBytes(StandardCharsets.UTF_8);
+                ContentResolver cr = getContentResolver();
+                SharedPreferences sp = getSharedPreferences("auto_kopije", MODE_PRIVATE);
+                String stari = sp.getString(ime, null);
+                if (stari != null) {
+                    try { zapisi(cr, Uri.parse(stari), bajti); return true; }
+                    catch (Exception obrisan) { /* korisnik obrisao fajl - napravi novi */ }
+                }
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.Downloads.DISPLAY_NAME, ime);
+                v.put(MediaStore.Downloads.MIME_TYPE, "application/json");
+                v.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/KontrolaPrimke");
+                Uri uri = cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                if (uri == null) return false;
+                zapisi(cr, uri, bajti);
+                sp.edit().putString(ime, uri.toString()).apply();
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        private void zapisi(ContentResolver cr, Uri uri, byte[] bajti) throws IOException {
+            try (OutputStream out = cr.openOutputStream(uri, "wt")) {
+                if (out == null) throw new IOException("nema pristupa");
+                out.write(bajti);
             }
         }
 

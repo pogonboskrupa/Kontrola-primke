@@ -849,6 +849,7 @@ button:focus-visible, select:focus-visible, .kard:focus-visible, .card-header:fo
       <button class="menu-item" onclick="zatvoriModal('modal-postavke');vratiBackup()"><svg class="ic" aria-hidden="true"><use href="#i-vrati"/></svg><span><b style="font-weight:500">Vrati iz backupa</b><small>Dodaje kontrole iz backup fajla</small></span></button>
       <button class="menu-item" onclick="otvoriKopije()"><svg class="ic" aria-hidden="true"><use href="#i-sat"/></svg><span><b style="font-weight:500">Sigurnosne kopije</b><small>Vrati ranije stanje kontrole</small></span></button>
     </div>
+    <div class="storage-info" id="post-auto" hidden></div>
     <div class="storage-info" id="storage-info"></div>
     <div class="modal-btns"><button class="btn btn-cancel" onclick="zatvoriModal('modal-postavke')">Zatvori</button></div>
   </div>
@@ -1047,7 +1048,7 @@ button:focus-visible, select:focus-visible, .kard:focus-visible, .card-header:fo
 <script>
 // Jedina oznaka verzije: čita je i android/app/build.gradle. Pri svakom izdanju
 // povećati i VERSION u sw.js i versionCode, pa u apk/ staviti novi APK.
-const APP_VERZIJA = '2.0.1';
+const APP_VERZIJA = '2.0.2';
 const WEB_ADRESA = 'https://pogonboskrupa.github.io/Kontrola-primke/';
 const ikona = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 
@@ -1175,7 +1176,7 @@ window.addEventListener('DOMContentLoaded', () => {
   showScreen('home');
   loadAll()
     .catch(err => { console.error(err); showToast('Greška pri učitavanju podataka'); })
-    .finally(() => { renderHome(); updateStorageInfo(); otvoriIzApk(); });
+    .finally(() => { renderHome(); updateStorageInfo(); otvoriIzApk(); zakaziAutoKopiju(); });
   requestPersistentStorage();
 });
 
@@ -1214,7 +1215,7 @@ function addRow(data) {
     rOpen:    data?.rOpen    || false,
   };
   rows.push(r);
-  renderLista(); updateStats(); autoSave(); updateMetaBarVisibility();
+  renderLista(); updateStats(); saveActive(); updateMetaBarVisibility();
   // Scroll do novog
   setTimeout(() => {
     const el = document.getElementById('card-' + id);
@@ -1228,14 +1229,14 @@ function deleteRow(id) {
   const removed = rows[idx];
   const kontrolaId = activeId;
   rows = rows.filter(r => r.id !== id);
-  renderLista(); updateStats(); autoSave(); updateMetaBarVisibility();
+  renderLista(); updateStats(); saveActive(); updateMetaBarVisibility();
   showToast('Zapis obrisan', {
     action: 'Poništi',
     duration: 5000,
     onAction: () => {
       if (activeId !== kontrolaId) return;
       rows.splice(Math.min(idx, rows.length), 0, removed);
-      renderLista(); updateStats(); autoSave(); updateMetaBarVisibility();
+      renderLista(); updateStats(); saveActive(); updateMetaBarVisibility();
     },
   });
 }
@@ -2633,8 +2634,7 @@ function razdvojiSort(v) {
 let saveTimer = null;
 function autoSave() {
   setSaveState('pending');
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(saveActive, 400);
+  if (!saveTimer) saveTimer = setTimeout(saveActive, 400);
 }
 function flushSave() {
   if (!saveTimer && !nesnimljeno) return Promise.resolve();
@@ -3894,10 +3894,11 @@ function postaviZig(id, v) {
 async function upisiKontrolu(upis, id) {
   const db = await openDB();
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(DB_STORE, 'readwrite');
+    const tx = db.transaction(DB_STORE, 'readwrite', { durability: 'strict' });
     const st = tx.objectStore(DB_STORE);
     const req = st.get(id);
     if (upis) st.put(upis); else st.delete(id);
+    if (tx.commit) tx.commit();             // ne čekaj, potvrdi odmah
     tx.oncomplete = () => resolve(req.result);
     tx.onerror = () => reject(tx.error);
     tx.onabort = () => reject(tx.error || new Error('Transakcija prekinuta'));
@@ -3927,6 +3928,7 @@ async function persist(k) {
       if (kanal) kanal.postMessage('izmjena');
     }
     setSaveState('ok');
+    zakaziAutoKopiju();
   } catch (err) {
     verzije.set(k.id, znana);
     if (zig(k.id) === k.updated) postaviZig(k.id, znana);
@@ -3982,6 +3984,7 @@ async function persistDelete(id) {
       postaviZig(id, '');
       const stara = await upisiKontrolu(null, id);
       if (stara) await sigurnosnaKopija(stara, null);
+      zakaziAutoKopiju();
       if (kanal) kanal.postMessage('izmjena');
     }
   } catch (err) {
@@ -3990,6 +3993,51 @@ async function persistDelete(id) {
   }
   updateStorageInfo();
 }
+
+// ══════════════════════════════════════════
+//  AUTOMATSKA KOPIJA U PREUZIMANJA (samo APK)
+// ══════════════════════════════════════════
+// Fajl ostaje na telefonu i kad se aplikacija obriše ili joj se očiste podaci.
+// Bez fotografija, da je mali i da se upiše odmah. Jedan fajl po danu; ako bi
+// nova kopija imala MANJE podataka, pravi se novi fajl i stari ostaje.
+const autoMoze = () => !!(window.AndroidBridge && window.AndroidBridge.autoKopija);
+let autoTimer = null;
+
+function zakaziAutoKopiju() {
+  if (!autoMoze()) return;
+  clearTimeout(autoTimer);
+  autoTimer = setTimeout(autoKopija, 2000);
+}
+
+function zadnjaAutoKopija() {
+  try { return JSON.parse(localStorage.getItem('kp_auto') || '{}'); } catch (e) { return {}; }
+}
+
+function autoKopija() {
+  clearTimeout(autoTimer);
+  if (!autoMoze() || !kontrole.length) return;
+  let n = 0;
+  const lista = kontrole.map(k => ({ ...k, rows: (k.rows || []).map(r => {
+    ROW_STR_FIELDS.forEach(f => { if (r[f]) n++; });
+    return { ...r, photos: [] };
+  }) }));
+  let otisak = 0;                              // kratak otisak sadržaja, da se isto ne upisuje dvaput
+  for (const c of JSON.stringify(lista)) otisak = (otisak * 31 + c.charCodeAt(0)) | 0;
+  const prije = zadnjaAutoKopija();
+  if (prije.otisak === otisak) return;
+  const sad = new Date(), dva = x => String(x).padStart(2, '0');
+  const dan = `${sad.getFullYear()}-${dva(sad.getMonth() + 1)}-${dva(sad.getDate())}`;
+  // Isti fajl se prepisuje samo isti dan i samo ako podataka nije manje
+  const ime = prije.dan === dan && n >= prije.n ? prije.ime
+    : `kontrola-auto-${dan}-${dva(sad.getHours())}${dva(sad.getMinutes())}${dva(sad.getSeconds())}.json`;
+  const ok = window.AndroidBridge.autoKopija(ime,
+    JSON.stringify({ app: 'kontrola-primke', version: 1, exported: sad.toISOString(), kontrole: lista }));
+  if (!ok) { showToast('Automatska kopija u Preuzimanja nije uspjela', { duration: 6000 }); return; }
+  try { localStorage.setItem('kp_auto', JSON.stringify({ ime, dan, n, otisak, kada: sad.toISOString() })); } catch (e) { /* nije kritično */ }
+}
+
+// Zove je APK kad aplikacija ide u pozadinu
+window.kpPauza = () => { flushSave(); autoKopija(); };
 
 // ══════════════════════════════════════════
 //  SIGURNOSNE KOPIJE (ranije stanje kontrole)
@@ -4495,6 +4543,15 @@ function otvoriPostavke() {
     document.getElementById('post-apk-opis').textContent = 'Preuzima se u pregledniku. Kontrole ostaju sačuvane.';
   }
   updateStorageInfo();
+  const auto = document.getElementById('post-auto');
+  auto.hidden = !autoMoze();
+  if (autoMoze()) {
+    autoKopija();
+    const z = zadnjaAutoKopija();
+    auto.textContent = z.kada
+      ? `Automatska kopija (bez fotografija): Preuzimanja/KontrolaPrimke/${z.ime}, ${new Date(z.kada).toLocaleString('bs-BA')}`
+      : 'Automatska kopija: još nije napravljena';
+  }
   otvoriModal('modal-postavke');
 }
 
