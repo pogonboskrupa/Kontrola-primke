@@ -847,9 +847,21 @@ button:focus-visible, select:focus-visible, .kard:focus-visible, .card-header:fo
     <div class="menu-grupa">
       <button class="menu-item" onclick="zatvoriModal('modal-postavke');backupSve()"><svg class="ic" aria-hidden="true"><use href="#i-backup"/></svg><span><b style="font-weight:500">Backup svih kontrola</b><small>Jedan fajl sa svim kontrolama i fotografijama</small></span></button>
       <button class="menu-item" onclick="zatvoriModal('modal-postavke');vratiBackup()"><svg class="ic" aria-hidden="true"><use href="#i-vrati"/></svg><span><b style="font-weight:500">Vrati iz backupa</b><small>Dodaje kontrole iz backup fajla</small></span></button>
+      <button class="menu-item" onclick="otvoriKopije()"><svg class="ic" aria-hidden="true"><use href="#i-sat"/></svg><span><b style="font-weight:500">Sigurnosne kopije</b><small>Vrati ranije stanje kontrole</small></span></button>
     </div>
     <div class="storage-info" id="storage-info"></div>
     <div class="modal-btns"><button class="btn btn-cancel" onclick="zatvoriModal('modal-postavke')">Zatvori</button></div>
+  </div>
+</div>
+
+<!-- ══ SIGURNOSNE KOPIJE ══ -->
+<div class="modal-overlay" id="modal-kopije" onclick="zatvoriModal('modal-kopije')">
+  <div class="modal" onclick="event.stopPropagation()" role="dialog" aria-label="Sigurnosne kopije">
+    <div class="modal-handle"></div>
+    <h3>Sigurnosne kopije</h3>
+    <p class="obr-podnaslov">Ranija stanja kontrola na ovom uređaju. Vraćanje pravi posebnu kopiju i ništa ne prepisuje.</p>
+    <div class="menu-grupa" id="kopije-lista"></div>
+    <div class="modal-btns"><button class="btn btn-cancel" onclick="zatvoriModal('modal-kopije')">Zatvori</button></div>
   </div>
 </div>
 
@@ -1035,7 +1047,7 @@ button:focus-visible, select:focus-visible, .kard:focus-visible, .card-header:fo
 <script>
 // Jedina oznaka verzije: čita je i android/app/build.gradle. Pri svakom izdanju
 // povećati i VERSION u sw.js i versionCode, pa u apk/ staviti novi APK.
-const APP_VERZIJA = '2.0.0';
+const APP_VERZIJA = '2.0.1';
 const WEB_ADRESA = 'https://pogonboskrupa.github.io/Kontrola-primke/';
 const ikona = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 
@@ -1150,6 +1162,11 @@ window.addEventListener('DOMContentLoaded', () => {
   // Snimi odmah kad aplikacija ide u pozadinu (telefon zaključan, prebačen tab)
   document.addEventListener('visibilitychange', () => { if (document.hidden) flushSave(); });
   window.addEventListener('pagehide', flushSave);
+  // Povratak u prozor: učitaj ono što je u međuvremenu upisano na drugom mjestu
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) osvjeziIzBaze(); });
+  window.addEventListener('focus', osvjeziIzBaze);
+  window.addEventListener('pageshow', osvjeziIzBaze);
+  if (kanal) kanal.onmessage = () => osvjeziIzBaze();
   window.addEventListener('online',  () => { updateNetStatus(); showToast('Ponovo online'); });
   window.addEventListener('offline', () => { updateNetStatus(); showToast('Offline – podaci se čuvaju na uređaju'); });
   updateNetStatus();
@@ -2174,9 +2191,12 @@ async function handleFotoFiles(e) {
   if (!r.photos) r.photos = [];
   showToast('Obrada fotografija…');
   const results = await Promise.allSettled(files.map(f => compressImage(f)));
+  const red = rows.find(x => x.id === r.id);
+  if (!red) return;
+  if (!red.photos) red.photos = [];
   let ok = 0;
   results.forEach((res, i) => {
-    if (res.status === 'fulfilled') { r.photos.push({ name: files[i].name, data: res.value }); ok++; }
+    if (res.status === 'fulfilled') { red.photos.push({ name: files[i].name, data: res.value }); ok++; }
     else console.warn('Foto nije učitana:', files[i].name, res.reason);
   });
   renderFotoGrid(); renderLista(); autoSave();
@@ -2457,7 +2477,7 @@ function setMeta(m) {
 }
 
 function spremi() {
-  saveActive();
+  flushSave();
   const data = { meta: getMeta(), rows: rows.map(r=>({...r})), idCnt };
   downloadBlob(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }),
     `kontrola_${getMeta().primka || 'primka'}_${getMeta().datum || 'datum'}.json`);
@@ -2531,6 +2551,7 @@ function sanitizeKontrola(raw) {
     obrazac: sanitizeObrazac(raw.obrazac),
     created: str(raw.created) || now,
     updated: str(raw.updated) || now,
+    ...(raw.kopija === true ? { kopija: true } : {}),
   };
 }
 
@@ -2616,7 +2637,7 @@ function autoSave() {
   saveTimer = setTimeout(saveActive, 400);
 }
 function flushSave() {
-  if (!saveTimer) return Promise.resolve();
+  if (!saveTimer && !nesnimljeno) return Promise.resolve();
   return saveActive();
 }
 
@@ -3845,6 +3866,7 @@ async function loadAll() {
       if (list.length) await idb('readwrite', st => { list.forEach(k => st.put(k)); });
       localStorage.setItem(LS_MIGRATED, '1');
     }
+    zapamtiVerzije(list);
     kontrole = list.map(sanitizeKontrola).filter(Boolean);
   } catch (err) {
     console.warn('IndexedDB nedostupan, koristim localStorage', err);
@@ -3853,12 +3875,62 @@ async function loadAll() {
   }
 }
 
+// PWA ikona i tab u pregledniku dijele istu bazu. Prozor koji ima stare podatke
+// ne smije njima prepisati novije: za svaku kontrolu pamtimo verziju koju je
+// ovaj prozor zadnju pročitao ili upisao.
+const verzije = new Map();
+let nesnimljeno = false;
+const kanal = 'BroadcastChannel' in window ? new BroadcastChannel('kontrola-primke') : null;
+
+// Verzija zadnjeg upisa je i u localStorage: čita se odmah, bez čekanja na bazu,
+// pa snimanje u trenutku zatvaranja aplikacije ide u jednom potezu.
+const zig = id => { try { return localStorage.getItem('kp_v_' + id); } catch (e) { return null; } };
+function postaviZig(id, v) {
+  try { v ? localStorage.setItem('kp_v_' + id, v) : localStorage.removeItem('kp_v_' + id); } catch (e) { /* nije kritično */ }
+}
+
+// Čitanje starog stanja i upis novog izdaju se zajedno, u istoj transakciji
+// (ništa ne smije čekati odgovor baze prije upisa).
+async function upisiKontrolu(upis, id) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(DB_STORE, 'readwrite');
+    const st = tx.objectStore(DB_STORE);
+    const req = st.get(id);
+    if (upis) st.put(upis); else st.delete(id);
+    tx.oncomplete = () => resolve(req.result);
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || new Error('Transakcija prekinuta'));
+  });
+}
+
 async function persist(k) {
+  const znana = verzije.get(k.id);
+  let upis = k;
   try {
     if (useLocalStorage) localStorage.setItem(LS_KEY, JSON.stringify(kontrole));
-    else await idb('readwrite', st => st.put(k));
+    else {
+      // Drugi prozor je upisao noviju verziju: ne prepisuj, sačuvaj ovo kao kopiju
+      const z = zig(k.id), sukob = z !== null && z !== znana;
+      if (sukob) {
+        upis = { ...k, id: genId(), kopija: true };
+        const i = kontrole.findIndex(x => x.id === k.id);
+        if (i >= 0) kontrole[i] = upis;
+        if (activeId === k.id) activeId = upis.id;     // dalji unos ide u kopiju
+      }
+      verzije.set(upis.id, upis.updated);
+      postaviZig(upis.id, upis.updated);
+      const stara = await upisiKontrolu(upis, k.id);
+      if (sukob) vratiNoviju(stara);
+      // stara.updated !== znana: pisao je prozor sa starom verzijom aplikacije – obavezno sačuvaj kopiju
+      else if (stara) await sigurnosnaKopija(stara, stara.updated === znana ? k : null);
+      if (kanal) kanal.postMessage('izmjena');
+    }
     setSaveState('ok');
   } catch (err) {
+    verzije.set(k.id, znana);
+    if (zig(k.id) === k.updated) postaviZig(k.id, znana);
+    nesnimljeno = true;
     console.error(err);
     setSaveState('err');
     const quota = err && (err.name === 'QuotaExceededError' || /quota/i.test(err.message));
@@ -3867,10 +3939,51 @@ async function persist(k) {
   updateStorageInfo();
 }
 
+function vratiNoviju(stara) {
+  const novija = stara && sanitizeKontrola(stara);
+  if (novija && !kontrole.some(x => x.id === novija.id)) {
+    verzije.set(novija.id, stara.updated);
+    kontrole.unshift(novija);
+  }
+  if (!activeId) renderHome();
+  showToast('Kontrola je izmijenjena i u drugom prozoru. Tvoj unos je sačuvan kao kopija, ništa nije prepisano.', { duration: 9000 });
+}
+
+// Preuzmi izmjene koje je napravio drugi prozor (bez prekidanja unosa koji čeka na snimanje)
+async function osvjeziIzBaze() {
+  if (useLocalStorage || saveTimer || nesnimljeno) return;
+  let list;
+  try { list = await idb('readonly', st => st.getAll()); } catch (e) { return; }
+  if (saveTimer) return;
+  const izmijenjene = list.filter(k => verzije.get(k.id) !== k.updated).map(k => k.id);
+  const obrisane = kontrole.filter(k => !list.some(x => x.id === k.id)).map(k => k.id);
+  if (!izmijenjene.length && !obrisane.length) return;
+  zapamtiVerzije(list);
+  kontrole = list.map(sanitizeKontrola).filter(Boolean);
+  if (!activeId) { renderHome(); return; }
+  if (obrisane.includes(activeId)) { activeId = null; rows = []; idCnt = 0; renderHome(); showScreen('home'); }
+  else if (izmijenjene.includes(activeId)) {
+    const y = window.scrollY;
+    openKontrola(activeId);
+    window.scrollTo(0, y);
+    showToast('Učitane novije izmjene iz drugog prozora');
+  }
+}
+function zapamtiVerzije(list) {
+  verzije.clear();
+  list.forEach(k => { verzije.set(k.id, k.updated); postaviZig(k.id, k.updated); });
+}
+
 async function persistDelete(id) {
   try {
     if (useLocalStorage) localStorage.setItem(LS_KEY, JSON.stringify(kontrole));
-    else await idb('readwrite', st => st.delete(id));
+    else {
+      verzije.delete(id);
+      postaviZig(id, '');
+      const stara = await upisiKontrolu(null, id);
+      if (stara) await sigurnosnaKopija(stara, null);
+      if (kanal) kanal.postMessage('izmjena');
+    }
   } catch (err) {
     console.error(err);
     showToast('Greška pri brisanju: ' + (err.message || err));
@@ -3878,9 +3991,91 @@ async function persistDelete(id) {
   updateStorageInfo();
 }
 
+// ══════════════════════════════════════════
+//  SIGURNOSNE KOPIJE (ranije stanje kontrole)
+// ══════════════════════════════════════════
+// Zasebna baza, da se glavna ne mora nadograđivati (stari otvoren prozor bi to blokirao).
+const KOPIJE_MAX = 8;            // po kontroli
+const vecKopirano = new Set();   // jedna kopija po kontroli pri prvoj izmjeni u ovom prozoru
+let kopijePromise = null;
+
+function kopijeDB() {
+  if (!kopijePromise) {
+    kopijePromise = new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME + '-kopije', 1);
+      req.onupgradeneeded = () => req.result.createObjectStore('kopije', { keyPath: 'kljuc', autoIncrement: true });
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => { kopijePromise = null; reject(req.error); };
+    });
+  }
+  return kopijePromise;
+}
+async function kopije(mode, fn) {
+  const db = await kopijeDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('kopije', mode);
+    const req = fn(tx.objectStore('kopije'));
+    tx.oncomplete = () => resolve(req ? req.result : undefined);
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || new Error('Transakcija prekinuta'));
+  });
+}
+
+// Da li nova verzija ima manje od stare: nestalo stablo, fotografija ili cijeli premjer
+function gubiPodatke(stara, nova) {
+  const novi = new Map((nova.rows || []).map(r => [r.id, r]));
+  return (stara.rows || []).some(a => {
+    const b = novi.get(a.id);
+    return !b || (a.photos || []).length > (b.photos || []).length ||
+      (imaPodatke(a, 'k') && !imaPodatke(b, 'k')) || (imaPodatke(a, 'r') && !imaPodatke(b, 'r'));
+  });
+}
+
+async function sigurnosnaKopija(stara, nova) {
+  try {
+    if (!(stara.rows || []).length) return;
+    const prva = !vecKopirano.has(stara.id);
+    if (nova && !prva && !gubiPodatke(stara, nova)) return;
+    vecKopirano.add(stara.id);
+    await kopije('readwrite', st => st.add({ id: stara.id, kada: new Date().toISOString(), kontrola: stara }));
+    const sve = (await kopije('readonly', st => st.getAll())).filter(x => x.id === stara.id);
+    if (sve.length > KOPIJE_MAX) {
+      await kopije('readwrite', st => { sve.slice(0, sve.length - KOPIJE_MAX).forEach(x => st.delete(x.kljuc)); });
+    }
+  } catch (err) { console.warn('Sigurnosna kopija nije sačuvana', err); }
+}
+
+async function otvoriKopije() {
+  zatvoriModal('modal-postavke');
+  const el = document.getElementById('kopije-lista');
+  el.innerHTML = '';
+  otvoriModal('modal-kopije');
+  let sve = [];
+  try { sve = await kopije('readonly', st => st.getAll()); } catch (e) { console.warn(e); }
+  if (!sve.length) { el.innerHTML = '<p class="obr-podnaslov">Još nema sačuvanih kopija.</p>'; return; }
+  sve.reverse().forEach(x => {
+    const k = x.kontrola, m = k.meta || {};
+    const b = document.createElement('button');
+    b.className = 'menu-item';
+    b.innerHTML = `${ikona('vrati')}<span><b>${esc(m.odjel || 'Bez odjela')} · ${esc(fmtDatum(m.datum))}</b>` +
+      `<small>${k.rows.length} kom. · kopija od ${esc(new Date(x.kada).toLocaleString('bs-BA'))}</small></span>`;
+    b.onclick = async () => {
+      const nova = sanitizeKontrola({ ...k, id: genId(), updated: new Date().toISOString() });
+      nova.kopija = true;
+      kontrole.unshift(nova);
+      await persist(nova);
+      zatvoriModal('modal-kopije');
+      homeTab = nova.tip; setHomeTab(nova.tip);
+      showToast('Vraćeno kao posebna kopija. Postojeće kontrole nisu dirane.', { duration: 6000 });
+    };
+    el.appendChild(b);
+  });
+}
+
 function saveActive() {
   clearTimeout(saveTimer);
   saveTimer = null;
+  nesnimljeno = false;
   if (!activeId) return Promise.resolve();
   const idx = kontrole.findIndex(k => k.id === activeId);
   if (idx < 0) return Promise.resolve();
@@ -4073,7 +4268,7 @@ function openKontrola(id) {
 }
 
 function backToHome() {
-  saveActive();
+  flushSave();
   activeId = null;
   rows = []; idCnt = 0;
   obrazac = defaultObrazac();
@@ -4172,7 +4367,7 @@ function makeKontrolaCard(k) {
   const dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(k.meta?.datum || '');
   const cip = (cls, ik, txt) => `<span class="cip ${cls}">${ikona(ik)}${txt}</span>`;
   // "Bez razlika" samo kad je redovni premjer stvarno unesen za sve komade
-  let status = '';
+  let status = k.kopija ? cip('ceka', 'kopiraj', 'Kopija') : '';
   if (nDiff > 0) status += cip('bad', 'upozorenje', nDiff + ' s razlikom');
   if (nRows > 0 && nGotovo < nRows) {
     status += cip('ceka', 'sat', nGotovo === 0 && !imaR ? (otp ? 'Čeka otpremnicu' : 'Čeka redovni premjer')
